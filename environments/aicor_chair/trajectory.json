@@ -1,0 +1,9 @@
+{
+  "framesPerSecond": 1,
+  "frames": [{}],
+  "objects": [
+    {
+      "chair": [0, 0, 0, 0, 0, 0, 1]
+    }
+  ]
+}

@@ -22,6 +22,7 @@ objects/                         independently loadable models
     tube_rack/
 environments/                    assembled scenes and their configuration
   aicor_medical_lab/             room, equipment, placements and sample vessels
+  aicor_chair/                   movable oak and chrome stool on a carpeted floor
 ```
 
 - **[Objects](objects/README.md):** copy a complete model folder to use an object
@@ -29,6 +30,8 @@ environments/                    assembled scenes and their configuration
 - **[Environments](environments/README.md):** load an assembled scene with its
   placements, configuration and supporting assets. The medical laboratory is a
   complete environment, even though it contains individually movable objects.
+  [AICOR Chair](environments/aicor_chair/README.md) includes an editable Blender
+  scene and an independently loadable stool.
 - **[Web catalogue](https://sunava.github.io/private_meshes/):** browse all 162
   models, filter articulated or rigid objects, compare available poses and
   download complete model folders. The Laboratory category includes all five devices.
