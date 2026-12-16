@@ -4,7 +4,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
-FOLDER = Path(__file__).resolve().parents[1] / "environments" / "aicor_chair"
+ROOT = Path(__file__).resolve().parents[1]
+FOLDER = ROOT / "environments" / "aicor_chair"
+CHAIR_FOLDER = ROOT / "objects" / "sofa_room" / "chair"
 
 
 def read_json(name):
@@ -32,6 +34,18 @@ class ChairTests(unittest.TestCase):
         mass = float(self.link.find("inertial/mass").get("value"))
         self.assertGreater(mass, 0)
         self.assertAlmostEqual(mass, self.metadata["physics"]["massKilograms"])
+
+    def test_standalone_chair_matches_bundled_exports(self):
+        mesh = self.link.find("visual/geometry/mesh").get("filename")
+        for standalone, bundled in (
+            ("model.urdf", self.chair["urdf"]),
+            (mesh, self.chair["mesh"]),
+            ("semantics.json", self.scene["semantics"]),
+            ("rights.json", "rights.json"),
+        ):
+            with self.subTest(file=standalone):
+                self.assertEqual((CHAIR_FOLDER / standalone).read_bytes(),
+                                 (FOLDER / bundled).read_bytes())
 
     def test_initial_pose_places_all_four_glides_on_floor(self):
         first = read_json(self.scene["trajectory"])["objects"][0][self.chair["id"]]

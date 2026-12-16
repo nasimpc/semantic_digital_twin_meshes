@@ -7,9 +7,11 @@ including its meshes, documentation and notices.
 | --- | --- | --- |
 | [Articulated objects](articulated/README.md) | 164 furniture, appliance, workshop and storage models, grouped into 12 categories | `<category>/<id>-<slug>/model.urdf` or `model.blend` |
 | [Laboratory devices](laboratory/README.md) | Centrifuge, dual dispenser, refrigerator, scale and tube rack | `<device>/model.urdf` |
+| [Sofa room chair](sofa_room/chair/README.md) | Rigid oak and chrome stool | `sofa_room/chair/model.urdf` |
 
-The [web catalogue](https://sunava.github.io/private_meshes/) covers both
-collections, with a Laboratory category and an Articulated/Rigid filter.
+The [web catalogue](https://sunava.github.io/private_meshes/) covers the
+articulated objects and laboratory devices, with a Laboratory category and an
+Articulated/Rigid filter.
 The centrifuge and refrigerator have moving joints; the dual dispenser, scale
 and tube rack are rigid in their current URDFs. Each device has a rendered
 preview and a complete ZIP download. Articulated devices also have an inspection
