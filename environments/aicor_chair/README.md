@@ -17,6 +17,12 @@ in an empty scene. The script adds the floor and chair at the first recorded pos
 It preserves existing objects, so remove the default cube if it blocks the view.
 Both workflows were checked with Blender 3.6.23.
 
+In the Outliner, click the eye icon next to **URDF Collisions** to show the
+wireframe overlay. The collection is hidden when the script finishes.
+Expand it to select individual colliders, or hide the visual objects to inspect
+the colliders on their own. The overlay uses the box and cylinder dimensions
+and poses from the URDFs.
+
 ## Load in a simulation
 
 - For the complete scene, load [scene.json](scene.json). Treat
