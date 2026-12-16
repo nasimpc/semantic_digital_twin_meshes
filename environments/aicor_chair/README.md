@@ -12,11 +12,16 @@ Start with an empty Blender scene. In the Text Editor, open
 and places the chair at the first recorded pose. Use the viewport to check the
 chair and its placement on the floor. The loader was checked with Blender 3.6.23.
 
-In the Outliner, click the eye icon next to **URDF Collisions** to show the
-wireframe overlay. The collection is hidden when the script finishes.
-Expand it to select individual colliders, or hide the visual objects to inspect
-the colliders on their own. The overlay uses the box and cylinder dimensions
-and poses from the URDFs.
+The Outliner groups the textured models under **Visual Meshes** and the collision
+shapes under **URDF Collisions**. The collision collection starts hidden. Use
+the eye icons to switch views.
+
+- **Inspect collision faces.** Hide **Visual Meshes** and show **URDF Collisions**.
+  **Solid Colliders** shows every shape in neutral grey. To focus on the stool,
+  hide `floor` in **Solid Colliders**.
+- **Check alignment.** Show **Visual Meshes** and **URDF Collisions**, then hide
+  **Solid Colliders** and show **Wireframe Colliders**. The wireframe draws the
+  edges of the same collision shapes over the visual model.
 
 ## Load in a simulation
 
