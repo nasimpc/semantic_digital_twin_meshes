@@ -15,16 +15,19 @@ UNDO_GLTF_BASIS = Matrix.Rotation(-pi / 2, 4, "X")
 COLLISION_GREY = (0.45, 0.45, 0.45, 1)
 
 
+def origin_transform(origin):
+    """Return the link-local transform for an optional URDF origin."""
+    if origin is None:
+        return Matrix.Identity(4)
+    xyz = tuple(map(float, origin.get("xyz", "0 0 0").split()))
+    rpy = tuple(map(float, origin.get("rpy", "0 0 0").split()))
+    return Matrix.Translation(xyz) @ Euler(rpy, "XYZ").to_matrix().to_4x4()
+
+
 def add_collisions(link, placement, solid, wireframe, material):
     """Draw the URDF collision primitives in the body's frame."""
     for index, collision in enumerate(link.findall("collision"), start=1):
         name = collision.get("name") or f"{link.attrib['name']} collision {index}"
-        origin = collision.find("origin")
-        xyz = origin.get("xyz", "0 0 0") if origin is not None else "0 0 0"
-        rpy = origin.get("rpy", "0 0 0") if origin is not None else "0 0 0"
-        translation = Matrix.Translation(tuple(map(float, xyz.split())))
-        rotation = Euler(tuple(map(float, rpy.split())), "XYZ").to_matrix().to_4x4()
-
         shape = collision.find("geometry/*")
         geometry = bmesh.new()
         try:
@@ -47,7 +50,7 @@ def add_collisions(link, placement, solid, wireframe, material):
         mesh.materials.append(material)
         obj = bpy.data.objects.new(name, mesh)
         solid.objects.link(obj)
-        obj.matrix_world = placement @ translation @ rotation
+        obj.matrix_world = placement @ origin_transform(collision.find("origin"))
         obj.display_type = "SOLID"
 
         outline = obj.copy()
@@ -58,19 +61,39 @@ def add_collisions(link, placement, solid, wireframe, material):
 
 
 def import_body(urdf, placement, visuals, solid, wireframe, material):
-    """Each rigid body has a single mesh at the link origin."""
+    """Import a rigid body's mesh visual and collision geometry."""
     link = ET.parse(urdf).find("link")
-    mesh = link.find("visual/geometry/mesh")
+    visual = link.find("visual")
+    mesh = visual.find("geometry/mesh")
+    scale = tuple(map(float, mesh.get("scale", "1 1 1").split()))
+    visual_transform = placement @ origin_transform(visual.find("origin")) @ UNDO_GLTF_BASIS
+
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(urdf.parent / mesh.attrib["filename"]))
     imported = set(bpy.data.objects) - before
+
+    visual_frame = None
+    if len(set(scale)) > 1:
+        # A parent retains the shear that unequal scale can produce on rotated glTF roots.
+        visual_frame = bpy.data.objects.new(f"{link.attrib['name']} visual transform", None)
+        visuals.objects.link(visual_frame)
+        visual_frame.matrix_world = visual_transform
+        # The glTF basis correction swaps Y and Z when mapping the URDF scale axes.
+        sx, sy, sz = scale
+        visual_frame.scale = (sx, sz, sy)
+    else:
+        visual_transform = visual_transform @ Matrix.Diagonal((*scale, 1))
+
     for obj in imported:
         original_collections = obj.users_collection
         visuals.objects.link(obj)
         for collection in original_collections:
             collection.objects.unlink(obj)
         if obj.parent not in imported:
-            obj.matrix_world = placement @ UNDO_GLTF_BASIS @ obj.matrix_world
+            if visual_frame is None:
+                obj.matrix_world = visual_transform @ obj.matrix_world
+            else:
+                obj.parent = visual_frame
     add_collisions(link, placement, solid, wireframe, material)
 
 
