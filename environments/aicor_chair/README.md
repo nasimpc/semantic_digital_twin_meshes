@@ -4,18 +4,13 @@ A movable backless stool with an oak seat, polished square tubing and four glide
 on a grey carpeted floor. For the standalone URDF, renders and model details,
 see the [chair object](../../objects/sofa_room/chair/README.md).
 
-## Open in Blender
+## Inspect in Blender
 
-Open [aicor_chair.blend](aicor_chair.blend) to edit the model or press F12 to
-render it. Select the **AICOR Chair** parent in the Outliner to move the stool as
-one unit. Expand the parent to edit individual parts. The file includes packed
-textures, cameras and studio lighting. Hide **02   Floor** to inspect the underside.
-
-To inspect the exported visuals instead, run
-[load_chair_in_blender.py](load_chair_in_blender.py) from Blender's Text Editor
-in an empty scene. The script adds the floor and chair at the first recorded pose.
-It preserves existing objects, so remove the default cube if it blocks the view.
-Both workflows were checked with Blender 3.6.23.
+Start with an empty Blender scene. In the Text Editor, open
+[load_chair_in_blender.py](load_chair_in_blender.py) from this folder and select
+**Run Script**. The loader imports the floor and chair from the bundled assets
+and places the chair at the first recorded pose. Use the viewport to check the
+chair and its placement on the floor. The loader was checked with Blender 3.6.23.
 
 In the Outliner, click the eye icon next to **URDF Collisions** to show the
 wireframe overlay. The collection is hidden when the script finishes.

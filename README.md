@@ -32,9 +32,9 @@ environments/                    assembled scenes and their configuration
 - **[Environments](environments/README.md):** load an assembled scene with its
   placements, configuration and supporting assets. The medical laboratory is a
   complete environment, even though it contains individually movable objects.
-  The [AICOR Chair demo](environments/aicor_chair/README.md) includes an editable
-  Blender scene. The [standalone chair](objects/sofa_room/chair/README.md) can be
-  copied into other scenes.
+  The [AICOR Chair demo](environments/aicor_chair/README.md) includes a Blender
+  loader for inspecting the exported scene. You can copy the
+  [standalone chair](objects/sofa_room/chair/README.md) into other scenes.
 - **[Web catalogue](https://sunava.github.io/private_meshes/):** browse all 162
   models, filter articulated or rigid objects, compare available poses and
   download complete model folders. The Laboratory category includes all five devices.

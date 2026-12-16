@@ -30,4 +30,5 @@ The inertia estimate assumes oak at 700 kg/m³, steel tubing at 7,850 kg/m³
 with 1 mm walls, a 20 g strip and four 2.5 g glides.
 
 The [carpeted-floor scene](../../../environments/aicor_chair/README.md) includes
-the editable Blender source. Keep the [provenance notice](NOTICE.md) with the model.
+instructions for inspecting the exported chair in Blender. Keep the
+[provenance notice](NOTICE.md) with the model.
