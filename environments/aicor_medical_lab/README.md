@@ -25,6 +25,14 @@ Start with an empty Blender scene. In the Text Editor, open
 at the first recorded pose, with the centrifuge lid open. Use **Material
 Preview** in the 3D Viewport to see the imported materials.
 
+In the 3D Viewport, press `N` and open the **Medical Lab** tab. Select the
+**Centrifuge lid**, **Refrigerator door**, **Drawer**, or **All** (the default).
+**Initial** restores the selected parts to their recorded positions. **Closed**,
+**Half-open**, and **Open** move them to the lower limit, midpoint, or upper
+limit in the URDF. Each switch updates the visual meshes and both collision
+overlays in place so you can compare poses from the same view. The controls
+are available for the Blender session that ran the loader.
+
 The Outliner shows **Visual Meshes** and a hidden **URDF Collisions** collection.
 To inspect collision faces, hide **Visual Meshes** and show **URDF Collisions**.
 To check alignment, show **Visual Meshes** and **URDF Collisions**, then hide

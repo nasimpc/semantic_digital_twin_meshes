@@ -13,6 +13,18 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 # The lab GLBs already use the URDF's Z-up basis.
 UNDO_GLTF_BASIS = Matrix.Rotation(-pi / 2, 4, "X")
 COLLISION_GREY = (0.45, 0.45, 0.45, 1)
+POSE_JOINTS = {
+    "laboratory_centrifuge_lid_joint": "Centrifuge lid",
+    "laboratory_refrigerator_door_joint": "Refrigerator door",
+    "laboratory_drawer_joint": "Drawer",
+}
+POSE_PRESETS = (
+    ("INITIAL", "Initial", "Restore the first recorded joint position"),
+    ("CLOSED", "Closed", "Move to the lower joint limit"),
+    ("HALF_OPEN", "Half-open", "Move halfway between the joint limits"),
+    ("OPEN", "Open", "Move to the upper joint limit"),
+)
+POSE_SESSIONS = "aicor_medical_lab_pose_sessions"
 
 
 def origin_transform(origin):
@@ -155,7 +167,15 @@ def create_collision_mesh(shape, name):
         geometry.free()
 
 
-def add_collisions(urdf, link, placement, solid, wireframe, material, stl_meshes):
+def parent_to_pose_frame(obj, pose_frame):
+    """Follow a joint frame while keeping the object's initial world transform."""
+    if pose_frame is not None:
+        frame, initial_inverse = pose_frame
+        obj.parent = frame
+        obj.matrix_parent_inverse = initial_inverse
+
+
+def add_collisions(urdf, link, placement, solid, wireframe, material, stl_meshes, pose_frame):
     """Draw a link's primitives and collision meshes at their world poses."""
     for index, collision in enumerate(link.findall("collision"), start=1):
         name = collision.get("name") or f"{link.attrib['name']} collision {index}"
@@ -176,6 +196,7 @@ def add_collisions(urdf, link, placement, solid, wireframe, material, stl_meshes
         solid.objects.link(obj)
         obj.matrix_world = transform
         obj.display_type = "SOLID"
+        parent_to_pose_frame(obj, pose_frame)
 
         outline = obj.copy()
         outline.name = f"{obj.name} (wireframe)"
@@ -184,7 +205,7 @@ def add_collisions(urdf, link, placement, solid, wireframe, material, stl_meshes
         wireframe.objects.link(outline)
 
 
-def import_visual(urdf, link_name, visual, placement, visuals):
+def import_visual(urdf, link_name, visual, placement, visuals, pose_frame):
     """Import one mesh visual relative to its link pose."""
     mesh = visual.find("geometry/mesh")
     if mesh is None:
@@ -205,6 +226,7 @@ def import_visual(urdf, link_name, visual, placement, visuals):
         # The glTF basis correction swaps Y and Z when mapping the URDF scale axes.
         sx, sy, sz = scale
         visual_frame.scale = (sx, sz, sy)
+        parent_to_pose_frame(visual_frame, pose_frame)
     else:
         visual_transform = visual_transform @ Matrix.Diagonal((*scale, 1))
 
@@ -216,8 +238,122 @@ def import_visual(urdf, link_name, visual, placement, visuals):
         if obj.parent not in imported:
             if visual_frame is None:
                 obj.matrix_world = visual_transform @ obj.matrix_world
+                parent_to_pose_frame(obj, pose_frame)
             else:
                 obj.parent = visual_frame
+
+
+def create_pose_frames(urdf, robot, links, visuals, controls):
+    """Bind each moving subtree to a frame with one transform per preset."""
+    world_poses = {link.attrib["name"]: pose for link, pose in links}
+    parents = {}
+    frames = {}
+    for joint in robot.findall("joint"):
+        child = joint.find("child").attrib["link"]
+        parent = joint.find("parent").attrib["link"]
+        parents[child] = parent
+        name = joint.attrib["name"]
+        limit = joint.find("limit")
+        if name not in POSE_JOINTS or joint.get("type") not in ("revolute", "prismatic") or limit is None:
+            continue
+        lower = float(limit.get("lower", "0"))
+        upper = float(limit.get("upper", "0"))
+        if not (isfinite(lower) and isfinite(upper) and lower <= upper):
+            raise ValueError(f"{urdf}: invalid limits for pose joint {name!r}")
+        parent_pose = world_poses[parent]
+        transforms = {
+            "INITIAL": world_poses[child],
+            "CLOSED": parent_pose @ joint_transform(urdf, joint, lower),
+            "HALF_OPEN": parent_pose @ joint_transform(urdf, joint, (lower + upper) / 2),
+            "OPEN": parent_pose @ joint_transform(urdf, joint, upper),
+        }
+        frame = bpy.data.objects.new(f"{POSE_JOINTS[name]} joint frame", None)
+        visuals.objects.link(frame)
+        frame.matrix_basis = transforms["INITIAL"]
+        frame.empty_display_size = 0.001
+        frame.hide_select = True
+        frames[child] = (frame, transforms["INITIAL"].inverted())
+        controls[name] = (frame.name, transforms)
+
+    def nearest_frame(link_name):
+        while link_name is not None:
+            if link_name in frames:
+                return frames[link_name]
+            link_name = parents.get(link_name)
+
+    for child, (frame, _) in frames.items():
+        parent_to_pose_frame(frame, nearest_frame(parents[child]))
+    return {link_name: nearest_frame(link_name) for link_name in world_poses}
+
+
+def scene_pose_controls(scene):
+    scene_key = getattr(scene, "session_uid", scene.name)
+    return bpy.app.driver_namespace.get(POSE_SESSIONS, {}).get(scene_key, {})
+
+
+class AICORLAB_OT_set_pose_preset(bpy.types.Operator):
+    bl_idname = "aicor_lab.set_pose_preset"
+    bl_label = "Set Medical Lab Pose"
+    bl_options = {"UNDO"}
+
+    preset: bpy.props.EnumProperty(items=POSE_PRESETS)
+
+    @classmethod
+    def poll(cls, context):
+        return bool(scene_pose_controls(context.scene))
+
+    def execute(self, context):
+        controls = scene_pose_controls(context.scene)
+        target = context.window_manager.aicor_lab_pose_target
+        targets = controls if target == "ALL" else (target,)
+        updates = []
+        for name in targets:
+            if name not in controls:
+                self.report({"WARNING"}, "The selected part is unavailable in this lab")
+                return {"CANCELLED"}
+            frame_name, transforms = controls[name]
+            frame = context.scene.objects.get(frame_name)
+            if frame is None:
+                self.report({"WARNING"}, f"The joint frame for {POSE_JOINTS[name]} is missing")
+                return {"CANCELLED"}
+            updates.append((frame, transforms[self.preset]))
+
+        for frame, transform in updates:
+            frame.matrix_basis = transform
+        context.view_layer.update()
+        return {"FINISHED"}
+
+
+class AICORLAB_PT_pose_presets(bpy.types.Panel):
+    bl_label = "Pose Presets"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Medical Lab"
+
+    @classmethod
+    def poll(cls, context):
+        return bool(scene_pose_controls(context.scene))
+
+    def draw(self, context):
+        self.layout.prop(context.window_manager, "aicor_lab_pose_target")
+        buttons = self.layout.column(align=True)
+        for preset, label, _ in POSE_PRESETS:
+            buttons.operator(AICORLAB_OT_set_pose_preset.bl_idname, text=label).preset = preset
+
+
+def register_pose_controls(scene, controls):
+    if not hasattr(bpy.types.WindowManager, "aicor_lab_pose_target"):
+        targets = [("ALL", "All", "Move all three parts")]
+        targets.extend((joint, label, f"Move the {label.lower()}") for joint, label in POSE_JOINTS.items())
+        bpy.types.WindowManager.aicor_lab_pose_target = bpy.props.EnumProperty(
+            name="Target", items=targets, default="ALL", options={"SKIP_SAVE"},
+        )
+        bpy.utils.register_class(AICORLAB_OT_set_pose_preset)
+        bpy.utils.register_class(AICORLAB_PT_pose_presets)
+
+    scene_key = getattr(scene, "session_uid", scene.name)
+    bpy.app.driver_namespace.setdefault(POSE_SESSIONS, {})[scene_key] = controls
+    bpy.context.window_manager.aicor_lab_pose_target = "ALL"
 
 
 def load_lab(folder):
@@ -241,8 +377,9 @@ def load_lab(folder):
                 robots[urdf_key] = ET.parse(urdf).getroot()
             except ET.ParseError as error:
                 raise ValueError(f"{urdf}: {error}") from error
-        links = resolve_link_poses(urdf, robots[urdf_key], root_pose, body_joints)
-        posed_bodies.append((urdf, links))
+        robot = robots[urdf_key]
+        links = resolve_link_poses(urdf, robot, root_pose, body_joints)
+        posed_bodies.append((urdf, robot, links))
 
     blender_scene = bpy.context.scene
     visuals = bpy.data.collections.new("Visual Meshes")
@@ -267,11 +404,17 @@ def load_lab(folder):
     shader.inputs["Base Color"].default_value = COLLISION_GREY
 
     stl_meshes = {}
-    for urdf, links in posed_bodies:
+    controls = {}
+    for urdf, robot, links in posed_bodies:
+        pose_frames = create_pose_frames(urdf, robot, links, visuals, controls)
         for link, placement in links:
+            link_name = link.attrib["name"]
+            pose_frame = pose_frames[link_name]
             for visual in link.findall("visual"):
-                import_visual(urdf, link.attrib["name"], visual, placement, visuals)
-            add_collisions(urdf, link, placement, solid, wireframe, collision_material, stl_meshes)
+                import_visual(urdf, link_name, visual, placement, visuals, pose_frame)
+            add_collisions(urdf, link, placement, solid, wireframe, collision_material, stl_meshes, pose_frame)
+    if controls:
+        register_pose_controls(blender_scene, controls)
     bpy.context.view_layer.update()
 
 
