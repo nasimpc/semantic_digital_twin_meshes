@@ -6,7 +6,6 @@ initial placements, scene metadata and any runtime assets needed to load it.
 | Environment | Scene description | Geometry and articulation |
 | --- | --- | --- |
 | [AICOR medical laboratory](aicor_medical_lab/README.md) | [`scene.json`](aicor_medical_lab/scene.json) | [`environment.urdf`](aicor_medical_lab/environment.urdf) |
-| [AICOR Chair](aicor_chair/README.md) | [`scene.json`](aicor_chair/scene.json) | [Floor](aicor_chair/environment.urdf) and a bundled copy of the [movable chair](../objects/sofa_room/chair/README.md) |
 
 The medical laboratory also contains independently movable sample vessels and
 a stopper. Their URDFs and meshes remain in the self-contained scene bundle so

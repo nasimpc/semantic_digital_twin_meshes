@@ -41,6 +41,4 @@ To inspect collision faces, hide **Visual Meshes** and show **URDF Collisions**.
 To check alignment, show **Visual Meshes** and **URDF Collisions**, then hide
 **Solid Colliders** and show **Wireframe Colliders**.
 
-See the [carpeted-floor scene](../../../environments/aicor_chair/README.md)
-to inspect the chair alongside the floor. Keep the [provenance notice](NOTICE.md)
-with the model.
+Keep the [provenance notice](NOTICE.md) with the model.

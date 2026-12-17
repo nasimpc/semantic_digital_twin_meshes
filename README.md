@@ -40,7 +40,6 @@ objects/                         independently loadable models
     chair/                       standalone oak and chrome stool
 environments/                    assembled scenes and their configuration
   aicor_medical_lab/             room, equipment, placements and sample vessels
-  aicor_chair/                   movable oak and chrome stool on a carpeted floor
 ```
 
 - **[Objects](objects/README.md):** copy a complete model folder to use an object
