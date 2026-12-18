@@ -38,6 +38,7 @@ objects/                         independently loadable models
     avocado/                     skin, flesh and pit as painted glTF parts
   sofa_room/
     chair/                       standalone oak and chrome stool
+    large_sofa/                  three-seat sofa with black upholstery and chrome supports
 environments/                    assembled scenes and their configuration
   aicor_medical_lab/             room, equipment, placements and sample vessels
 ```
