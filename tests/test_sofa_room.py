@@ -153,3 +153,69 @@ class WoodenStoolTests(unittest.TestCase):
         inertia = link.find('inertial/inertia')
         for axis in ('ixx', 'iyy', 'izz'):
             self.assertGreater(float(inertia.get(axis)), 0)
+
+
+class FloorLampTests(unittest.TestCase):
+    folder = OBJECTS / 'floor_lamp'
+
+    def test_portable_lamp_moves_as_one_body(self) -> None:
+        robot = ET.parse(self.folder / 'model.urdf')
+        link, = robot.findall('link')
+        self.assertIsNone(robot.find('joint'))
+        info = json.loads((self.folder / 'semantics.json').read_text())
+        self.assertEqual((info['units'], info['upAxis']), ('metres', 'Z'))
+        self.assertEqual(info['dimensions'], [.62, .36, 1.94])
+        self.assertEqual(info['joints'], {})
+        self.assertTrue(info['movable'])
+        self.assertEqual(info['body'], link.attrib['name'])
+
+        mass, = link.findall('inertial/mass')
+        self.assertGreater(float(mass.attrib['value']), 0)
+        self.assertEqual(info['physics']['massKilograms'], float(mass.attrib['value']))
+        self.assertTrue(info['physics']['massEstimated'])
+        inertia, = link.findall('inertial/inertia')
+        for axis in ('ixx', 'iyy', 'izz'):
+            self.assertGreater(float(inertia.attrib[axis]), 0)
+
+        visual, = link.findall('visual/geometry/mesh')
+        mesh = Path(visual.attrib['filename'])
+        self.assertFalse(mesh.is_absolute())
+        self.assertTrue((self.folder / mesh).resolve().is_relative_to(self.folder))
+        with (self.folder / mesh).open('rb') as file:
+            self.assertEqual(file.read(4), b'glTF')
+
+    def test_round_foot_and_two_separate_rods_support_the_uplight(self) -> None:
+        robot = ET.parse(self.folder / 'model.urdf')
+        bounds = {}
+        cylinders = set()
+        for shape in robot.findall('link/collision'):
+            name = shape.attrib['name']
+            center = vector(shape.find('origin'), 'xyz')
+            geom, = shape.findall('geometry/*')
+            if geom.tag == 'cylinder':
+                cylinders.add(name)
+                diameter = 2 * float(geom.attrib['radius'])
+                size = diameter, diameter, float(geom.attrib['length'])
+            else:
+                self.assertEqual(geom.tag, 'box')
+                size = vector(geom, 'size')
+            bounds[name] = [(x-s/2, x+s/2) for x, s in zip(center, size)]
+
+        for i, (low, high) in enumerate(((-.31, .31), (-.18, .18), (0, 1.94))):
+            self.assertAlmostEqual(min(b[i][0] for b in bounds.values()), low)
+            self.assertAlmostEqual(max(b[i][1] for b in bounds.values()), high)
+
+        self.assertIn('weighted_disc', cylinders)
+        column = bounds['column']
+        self.assertAlmostEqual(bounds['weighted_disc'][2][1], column[2][0])
+        # Both rods should meet the curved head 72 mm below its top.
+        head = max(bounds.values(), key=lambda b: b[0][1] - b[0][0])
+        self.assertAlmostEqual(head[2][0], 1.868)
+        for rod in ('left_rod', 'right_rod'):
+            self.assertIn(rod, cylinders)
+            x, y, z = bounds[rod]
+            self.assertAlmostEqual(z[0], column[2][1])
+            self.assertAlmostEqual(z[1], head[2][0])
+            self.assertTrue(column[0][0] <= x[0] < x[1] <= column[0][1])
+            self.assertTrue(y[0] < 0 < y[1])
+        self.assertLess(bounds['left_rod'][0][1], bounds['right_rod'][0][0])
