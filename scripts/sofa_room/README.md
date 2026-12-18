@@ -1,4 +1,33 @@
-# Rebuild the sofas
+# AICOR sofa room
+
+## Assemble the environment
+
+From the repository root, run the following commands with the seven
+portable objects already present under `objects/sofa_room/`. The room
+assembly and inspection have been verified with Blender 3.6.23.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/build_room.py
+python3 -m unittest discover -s tests -p test_aicor_sofa_room.py
+python3 scripts/validate_resources.py
+blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/verify_room.py
+```
+
+`build_room.py` sets the starting poses and copies the runtime assets,
+link semantics and notices into [the bundle](../../environments/aicor_sofa_room/README.md).
+It includes the scene loader from the shelving divider. `room_fixtures.py`
+generates the architectural meshes, screens and collision shapes without
+source photographs. The build preserves the hand-maintained environment
+README, provenance, measurements and previews.
+
+`verify_room.py` loads a temporary standalone copy, moves each loose
+object in turn and checks its visuals and collision shapes. It checks
+the initial placements and each moving link against the rest of the
+room using world-axis bounding boxes for each collider. Door and flap
+samples are 1° apart and drawer samples are 10 mm apart. Internal
+clearances within each storage unit belong to its standalone checks.
+
+## Rebuild the sofas
 
 Run from the repository root in Blender 5.3. The build replaces the GLB,
 `model.urdf`, `semantics.json` and `load_in_blender.py` for each

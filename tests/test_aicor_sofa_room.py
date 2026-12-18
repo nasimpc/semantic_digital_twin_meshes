@@ -1,0 +1,126 @@
+"""Public starting arrangement in the portable environment bundle."""
+import json
+import math
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ROOM = ROOT / 'environments' / 'aicor_sofa_room'
+
+
+def vector(element, key):
+    return tuple(map(float, element.attrib[key].split()))
+
+
+class SofaRoomTests(unittest.TestCase):
+    def setUp(self):
+        self.scene = json.loads((ROOM / 'scene.json').read_text())
+        self.model, = self.scene['models']
+        self.robot = ET.parse(ROOM / self.model['urdf'])
+
+    def test_room_envelope_and_opposing_door_and_window_walls(self):
+        floor = self.robot.find("link/collision[@name='floor']")
+        width, depth, thickness = vector(floor.find('geometry/box'), 'size')
+        self.assertEqual((width, depth), (8, 4.95))
+        self.assertEqual(vector(floor.find('origin'), 'xyz'), (4, 2.475, -thickness/2))
+        ceiling = self.robot.find("link/collision[@name='ceiling']")
+        self.assertAlmostEqual(vector(ceiling.find('origin'), 'xyz')[2] -
+                               vector(ceiling.find('geometry/box'), 'size')[2]/2, 3)
+        fixed = {joint.find('child').get('link'): vector(joint.find('origin'), 'xyz')
+                 for joint in self.robot.findall("joint[@type='fixed']")}
+        doors = [pose for name, pose in fixed.items() if name.startswith('door_')]
+        windows = [pose for name, pose in fixed.items() if name.startswith('window_')]
+        self.assertEqual(len(doors), 2)
+        self.assertTrue(all(y == z == 0 for x, y, z in doors))
+        self.assertLess(min(x for x, _, _ in doors), 2.5)
+        self.assertGreater(max(x for x, _, _ in doors), 5.5)
+        self.assertEqual(len(windows), 3)
+        self.assertTrue(all(y == depth for x, y, z in windows))
+        self.assertEqual(fixed['wall_screen'][0], 0)
+
+    def test_twelve_independent_poses_arranged_around_the_stools_and_console(self):
+        furniture = self.scene['objects']
+        self.assertEqual(len(furniture), 12)
+        self.assertEqual(len({obj['id'] for obj in furniture}), 12)
+        poses = {}
+        for obj in furniture:
+            kind = obj['type']
+            source = ROOT / 'objects' / 'sofa_room' / kind
+            urdf = ROOM / obj['urdf']
+            self.assertEqual(urdf.read_bytes(), (source / 'model.urdf').read_bytes())
+            link, = ET.parse(urdf).findall('link')
+            self.assertIsNone(self.robot.find(f"link[@name='{link.get('name')}']"))
+            mesh = link.find('visual/geometry/mesh').get('filename')
+            self.assertEqual(urdf.parent / mesh, ROOM / obj['mesh'])
+            self.assertEqual((ROOM / obj['mesh']).read_bytes(), (source / mesh).read_bytes())
+            x, y, z, qx, qy, qz, qw = obj['spawn']
+            self.assertEqual((z, qx, qy), (0, 0, 0))
+            self.assertAlmostEqual(math.hypot(qz, qw), 1)
+            yaw = round(math.degrees(2*math.atan2(qz, qw)))
+            poses.setdefault(kind, []).append((x, y, yaw))
+
+        (large_x, large_y, facing), = poses['large_sofa']
+        self.assertEqual(facing, 0)  # local front -Y, toward the door wall
+        self.assertGreater(large_y, 3.75)
+        stools = poses['wooden_stool']
+        self.assertEqual(len(stools), 4)
+        self.assertTrue(all(abs(x-large_x) < 1 and 2.5 < y < large_y for x, y, _ in stools))
+        small = poses['small_sofa']
+        self.assertEqual(sum(turn == 180 and y < 2.5 for x, y, turn in small), 2)
+        self.assertEqual(sum(turn == -90 and x > large_x+1 for x, y, turn in small), 1)
+        west, east = sorted(poses['floor_lamp'])
+        self.assertTrue(west[0] < 1 and east[0] > 7 and min(west[1], east[1]) > 4)
+        self.assertEqual(len(poses['chair']), 2)
+        self.assertTrue(all(x > 7 and y < 1.5 for x, y, _ in poses['chair']))
+
+    def test_fixed_storage_preserves_all_sixteen_closed_joints(self):
+        fixed = {joint.find('child').get('link'): joint
+                 for joint in self.robot.findall("joint[@type='fixed']")}
+        names = set()
+        for kind, count in (('shelving_divider', 11), ('tv_console', 5)):
+            self.assertEqual(fixed[kind].find('parent').get('link'), 'room')
+            origin = fixed[kind].find('origin')
+            self.assertAlmostEqual(vector(origin, 'rpy')[2], -math.pi/2)
+            self.assertEqual(vector(origin, 'xyz')[2], 0)
+            source = ET.parse(ROOT / 'objects' / 'sofa_room' / kind / 'model.urdf')
+            self.assertEqual(len(source.findall('joint')), count)
+            for original in source.findall('joint'):
+                name = original.get('name')
+                names.add(name)
+                joint = self.robot.find(f"joint[@name='{name}']")
+                self.assertEqual(joint.get('type'), original.get('type'))
+                for tag in ('origin', 'parent', 'child', 'axis', 'limit'):
+                    self.assertEqual(joint.find(tag).attrib, original.find(tag).attrib)
+        self.assertEqual(set(self.model['movableJoints']), names)
+        self.assertEqual(len(self.robot.findall('joint')) - len(fixed), 16)
+        trajectory = json.loads((ROOM / self.scene['trajectory']).read_text())
+        self.assertEqual(trajectory['frames'][0], dict.fromkeys(names, 0))
+        self.assertEqual(trajectory['objects'][0],
+                         {obj['id']: obj['spawn'] for obj in self.scene['objects']})
+        self.assertEqual(fixed['tv_screen'].find('parent').get('link'), 'tv_console')
+        self.assertEqual(vector(fixed['tv_screen'].find('origin'), 'xyz')[2], .6)
+
+    def test_portable_bundle_carries_link_semantics_and_provenance(self):
+        def local(path):
+            path = path.resolve()
+            self.assertTrue(path.is_relative_to(ROOM) and path.is_file(), path)
+            return path.read_bytes()
+
+        def notice(directory):
+            rights = json.loads(local(directory / 'rights.json'))
+            self.assertTrue(local(directory / rights['noticeFile']).strip())
+
+        notice(ROOM)
+        for obj in self.scene['objects'] + self.scene['storage']:
+            semantics = ROOM / obj['semantics']
+            original = ROOT / semantics.relative_to(ROOM)
+            self.assertEqual(local(semantics), original.read_bytes())
+            notice(semantics.parent)
+        for mesh in self.robot.iter('mesh'):
+            path = Path(mesh.get('filename'))
+            data = local(ROOM / path)
+            self.assertEqual(data[:4], b'glTF')
+            if path.parts[0] == 'objects':
+                self.assertEqual(data, (ROOT / path).read_bytes())

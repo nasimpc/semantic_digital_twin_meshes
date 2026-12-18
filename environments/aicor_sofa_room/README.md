@@ -1,0 +1,69 @@
+# AICOR sofa room
+
+![Lounge facing the wall screen with four wooden stools between the sofas](renders/seating.png)
+
+The **8 × 4.95 × 3 m** room has two seating areas. The shelving divider
+faces the sofas on one side and provides a blue bench facing the TV console
+on the other. The aisle along the two closed doors connects both areas.
+Three pairs of tall windows line the opposite wall.
+
+![Blue bench opposite the TV console and the freestanding television](renders/bench.png)
+
+## Inspect in Blender
+
+Copy this whole folder with its [notices](NOTICE.md). Start with an empty
+scene, open [load_in_blender.py](load_in_blender.py) in the Text Editor
+and select **Run Script**. Switch to **Material Preview**. The loader
+hides the ceiling in the viewport for a clear top view.
+
+- Select a root empty such as `small_sofa_3` in the Outliner and press
+  `G` to move it. Each of the 12 loose objects moves independently.
+- Select a `*_joint` empty and adjust **Object Properties → Custom
+  Properties → Open** from 0 to 1. Every joint starts closed. The 11
+  divider doors and two console flaps swing 90°. The three console
+  drawers travel 320 mm.
+- Show **URDF Collisions** in the Outliner to inspect the wireframes.
+  Visual meshes and collision shapes follow the same controls.
+
+## Load the environment
+
+Use [scene.json](scene.json) as the entry point. Load
+[environment.urdf](environment.urdf) at the origin with a fixed base.
+It contains the room, both screens, the shelving divider and the TV
+console. The television stands on two feet fixed to the console top.
+The doors and windows are fixed.
+
+Load each `objects` entry as a separate rigid body using its `urdf`,
+`id` as a unique prefix and `spawn` as the initial pose. Entries can
+share one URDF. Each pose contains XYZ in metres followed by an XYZW
+quaternion. Z points up. X runs from the wall screen to the TV console
+and Y from the doors to the windows. The origin is at floor level in
+the corner between the wall screen and door walls.
+
+[trajectory.json](trajectory.json) records one initial frame. Each
+`semantics` file describes surfaces, handles or storage in the named
+link frames. Apply the corresponding body pose or joint transform when
+using these coordinates.
+
+| Loose object | Count | Width × depth × height (mm) |
+| --- | ---: | --- |
+| Large sofa | 1 | 2040 × 787.4 × 723.9 |
+| Small sofa | 3 | 939.8 × 787.4 × 723.9 |
+| Wooden stool | 4 | 320 × 320 × 460 |
+| Floor lamp | 2 | 620 × 360 × 1940 |
+| Chair | 2 | 400 × 400 × 500 |
+
+## Measurement and placement
+
+The original [measurement notes](dimensions.md) mix centimetres and
+inches. Both sofa depths are 31 inches and both heights are 28.5 inches.
+The small sofa is 37 inches wide and the large sofa is 204 cm wide.
+The divider measures 3050 × 850 × 1810 mm. The console has a 2400 × 430 mm
+footprint and an estimated height of 600 mm.
+
+Placements follow the wide lounge view. They are estimates, as are the
+lamp and chair dimensions, architectural details, screen sizes and joint
+travel. The third small sofa sits about 850 mm from the divider so the
+cabinet doors can open. The room preserves the portable models' dimensions
+and travel limits. Glazing is represented by tinted panels. Wires and
+loose accessories are omitted.

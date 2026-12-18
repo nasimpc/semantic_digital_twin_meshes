@@ -1,0 +1,126 @@
+"""Exercise the published Blender controls from a standalone copy."""
+import json
+import runpy
+import shutil
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+ROOM = Path(__file__).resolve().parents[2] / 'environments' / 'aicor_sofa_room'
+
+
+def bounds(parts):
+    corners = [obj.matrix_world @ Vector(vertex) for obj in parts for vertex in obj.bound_box]
+    return tuple((min(axis), max(axis)) for axis in zip(*corners))
+
+
+def check_clear(obj, box, obstacles):
+    for other, fixed in obstacles.items():
+        if all(min(b, d) - max(a, c) > .00001 for (a, b), (c, d) in zip(box, fixed)):
+            raise AssertionError(f'{obj.name} overlaps {other.name}: {box}, {fixed}')
+
+
+def verify_placements(items, collisions):
+    boxes = {p: bounds([p]) for p in collisions}
+    for root in items:
+        parts = set(root.children_recursive)
+        extent = bounds(parts & collisions)
+        for (lo, hi), limit in zip(extent, (8, 4.95, 3)):
+            assert -.00001 <= lo < hi <= limit + .00001, (root.name, extent)
+        support = .6 if root.name == 'place_tv_screen' else 0
+        assert abs(extent[2][0] - support) < .00001, (root.name, extent)
+        outside = {p: box for p, box in boxes.items() if p not in parts}
+        for part in parts & collisions:
+            check_clear(part, boxes[part], outside)
+    print('No overlapping furniture, fixtures or room boundaries at rest')
+
+
+def verify_mobility(items, visuals, collisions):
+    poses = {p: p.matrix_world.translation.copy() for p in visuals | collisions}
+    for root in items:
+        parts = set(root.children_recursive)
+        visual_box = bounds(parts & visuals)
+        collision_box = bounds(parts & collisions)
+        assert abs(visual_box[2][0]) < .0001, root.name
+        assert all(abs(a-c) < .001 and abs(b-d) < .001
+                   for (a, b), (c, d) in zip(visual_box, collision_box)), (root.name, visual_box, collision_box)
+        delta = Vector((.1, -.2, .3))
+        old = root.location.copy()
+        root.location += delta
+        bpy.context.view_layer.update()
+        for obj, start in poses.items():
+            target = start + delta if obj in parts else start
+            assert (obj.matrix_world.translation - target).length < .0001, (root.name, obj.name)
+        root.location = old
+        bpy.context.view_layer.update()
+    print('Each of the 12 poses moves only its own visuals and colliders')
+
+
+def verify_joints(robot, controls, collisions, screen):
+    # Test each moving link against the rest of the room. Clearances within
+    # a storage unit are checked separately on its standalone model.
+    initial = {c: c.matrix_local.copy() for c in controls}
+    boxes = {p: bounds([p]) for p in collisions}
+    for control in controls:
+        assert control['Open'] == 0, control.name
+        own = set(control.parent.children_recursive) - set(screen.children_recursive)
+        obstacles = {p: box for p, box in boxes.items() if p not in own}
+        moving = set(control.children_recursive) & collisions
+        closed = {p: p.matrix_world.copy() for p in control.children_recursive}
+        start = control.matrix_world.inverted()
+        joint = robot.find(f"joint[@name='{control.name}']")
+        axis = Vector(tuple(map(float, joint.find('axis').get('xyz').split())))
+        travel = float(joint.find('limit').get('upper'))
+        slide = joint.get('type') == 'prismatic'
+        steps = 32 if slide else 90
+        for step in range(steps + 1):
+            fraction = step/steps
+            control['Open'] = fraction
+            control.update_tag()
+            bpy.context.view_layer.update()
+            amount = travel * fraction
+            motion = Matrix.Translation(axis * amount) if slide else Matrix.Rotation(amount, 4, axis)
+            error = control.matrix_local - (initial[control] @ motion)
+            assert max(row.length for row in error) < 1e-5, (control.name, fraction, error)
+            for other in controls:
+                if other != control:
+                    assert other.matrix_local == initial[other], (control.name, other.name)
+            for part in moving:
+                check_clear(part, bounds([part]), obstacles)
+            if step == steps:
+                transform = control.matrix_world @ start
+                for part, pose in closed.items():
+                    error = part.matrix_world - (transform @ pose)
+                    assert max(row.length for row in error) < 1e-5, (control.name, part.name)
+        control['Open'] = 0.
+        control.update_tag()
+        bpy.context.view_layer.update()
+        print(control.name, 'clear through full travel', flush=True)
+
+
+def verify(folder):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    layout = json.loads((folder / 'scene.json').read_text())
+    runpy.run_path(str(folder / 'load_in_blender.py'), run_name='__main__')
+    bpy.context.view_layer.layer_collection.children['URDF Collisions'].hide_viewport = False
+    bpy.context.view_layer.update()
+    visuals = set(bpy.data.collections['Visual Meshes'].objects)
+    collisions = set(bpy.data.collections['URDF Collisions'].objects)
+    items = [bpy.data.objects[obj['id']] for obj in layout['objects']]
+    controls = [obj for obj in bpy.data.objects if 'Open' in obj]
+    assert len(items) == 12 and len(controls) == 16
+    for root in items + controls:
+        parts = set(root.children_recursive)
+        assert parts & visuals and parts & collisions, root.name
+    print(f'Loaded {len(visuals)} visuals and {len(collisions)} colliders from {folder}')
+    fixed = [bpy.data.objects['place_' + name] for name in ('shelving_divider', 'tv_console', 'tv_screen')]
+    verify_placements(items + fixed, collisions)
+    verify_mobility(items, visuals, collisions)
+    verify_joints(ET.parse(folder / layout['models'][0]['urdf']), controls, collisions, fixed[-1])
+
+
+with tempfile.TemporaryDirectory() as temp:
+    verify(shutil.copytree(ROOM, Path(temp) / 'standalone'))
