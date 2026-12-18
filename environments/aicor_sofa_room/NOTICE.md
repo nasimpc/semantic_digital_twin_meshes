@@ -6,9 +6,12 @@ private AICOR reference views. The textures are procedural. The previews
 show the assembled models rendered in Blender. No reference photographs
 are included.
 
-The furniture comes from the seven portable AICOR sofa room models.
-Each folder under `objects/sofa_room/` includes the source model's
-`NOTICE.md` and `rights.json`. Keep them with the environment.
+The environment and the seven furniture models each record `NOASSERTION`
+in `rights.json` pending a licence designation. Keep each model's
+`NOTICE.md` and `rights.json` under `objects/sofa_room/` with the environment.
 
-Licence designation for the environment and these assets is pending
-(`NOASSERTION`).
+The semantic annotations have separate terms. The
+[repository notice](_repository/NOTICE.md) credits the `semantics.json`
+files to Yannick Schröder (© 2026) under the
+[BSD-3-Clause licence](_repository/LICENSE.txt). This bundle includes
+all seven files unchanged.

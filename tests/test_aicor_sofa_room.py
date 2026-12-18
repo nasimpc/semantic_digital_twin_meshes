@@ -1,9 +1,11 @@
 """Public starting arrangement in the portable environment bundle."""
 import json
 import math
+import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +41,18 @@ class SofaRoomTests(unittest.TestCase):
         self.assertEqual(len(windows), 3)
         self.assertTrue(all(y == depth for x, y, z in windows))
         self.assertEqual(fixed['wall_screen'][0], 0)
+
+    def test_wall_faces_meet_the_floor_edges(self):
+        shell = self.robot.find("link[@name='room']")
+        width, depth, _ = vector(shell.find("collision[@name='floor']/geometry/box"), 'size')
+        walls = [shape for shape in shell.findall('collision') if shape.get('name').startswith('end_wall')]
+        piers = [shape for shape in shell.findall('collision') if shape.get('name').startswith('pier')]
+        self.assertEqual({vector(w.find('origin'), 'xyz')[0] for w in walls}, {-.05, width+.05})
+        self.assertEqual({vector(p.find('origin'), 'xyz')[1] for p in piers}, {-.05, depth+.05})
+        for wall in walls:
+            self.assertEqual(vector(wall.find('geometry/box'), 'size'), (.1, depth, 3))
+        for pier in piers:
+            self.assertEqual(vector(pier.find('geometry/box'), 'size')[1:], (.1, 3))
 
     def test_twelve_independent_poses_arranged_around_the_stools_and_console(self):
         furniture = self.scene['objects']
@@ -102,6 +116,30 @@ class SofaRoomTests(unittest.TestCase):
         self.assertEqual(fixed['tv_screen'].find('parent').get('link'), 'tv_console')
         self.assertEqual(vector(fixed['tv_screen'].find('origin'), 'xyz')[2], .6)
 
+    def test_portable_bundle_includes_model_documentation_and_local_links(self):
+        folders = {Path(obj['semantics']).parent
+                   for obj in self.scene['objects'] + self.scene['storage']}
+        for folder in folders:
+            readme = folder / 'README.md'
+            self.assertEqual((ROOM / readme).read_bytes(), (ROOT / readme).read_bytes())
+
+        for document in ROOM.rglob('*.md'):
+            for link in re.findall(r'\]\(([^)]+)\)', document.read_text()):
+                url = urlsplit(link)
+                if url.scheme or not url.path:
+                    continue
+                target = (document.parent / unquote(url.path)).resolve()
+                self.assertTrue(target.is_relative_to(ROOM) and target.is_file(),
+                                f'{document.relative_to(ROOM)} links to {link}')
+
+    def test_chair_notice_links_to_the_repository_licence_scope(self):
+        chair = ROOM / 'objects' / 'sofa_room' / 'chair'
+        link, = re.findall(r'\[repository notice\]\(([^)]+)\)', (chair / 'NOTICE.md').read_text())
+        repository = (chair / link).resolve()
+        self.assertEqual(repository.read_bytes(), (ROOT / 'NOTICE.md').read_bytes())
+        self.assertEqual(repository.with_name('LICENSE.txt').read_bytes(),
+                         (ROOT / 'LICENSE.txt').read_bytes())
+
     def test_portable_bundle_carries_link_semantics_and_provenance(self):
         def local(path):
             path = path.resolve()
@@ -110,13 +148,19 @@ class SofaRoomTests(unittest.TestCase):
 
         def notice(directory):
             rights = json.loads(local(directory / 'rights.json'))
-            self.assertTrue(local(directory / rights['noticeFile']).strip())
+            text = local(directory / rights['noticeFile']).decode().strip()
+            self.assertTrue(text)
+            return text
 
-        notice(ROOM)
+        provenance = notice(ROOM)
+        for credit in ('NOASSERTION', 'semantics.json', 'Yannick Schröder', 'BSD-3-Clause'):
+            self.assertIn(credit, provenance)
         for obj in self.scene['objects'] + self.scene['storage']:
             semantics = ROOM / obj['semantics']
             original = ROOT / semantics.relative_to(ROOM)
             self.assertEqual(local(semantics), original.read_bytes())
+            self.assertEqual(local(semantics.with_name('rights.json')),
+                             original.with_name('rights.json').read_bytes())
             notice(semantics.parent)
         for mesh in self.robot.iter('mesh'):
             path = Path(mesh.get('filename'))

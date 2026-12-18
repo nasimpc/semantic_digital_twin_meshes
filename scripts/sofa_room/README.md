@@ -13,12 +13,16 @@ python3 scripts/validate_resources.py
 blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/verify_room.py
 ```
 
-`build_room.py` sets the starting poses and copies the runtime assets,
-link semantics and notices into [the bundle](../../environments/aicor_sofa_room/README.md).
-It includes the scene loader from the shelving divider. `room_fixtures.py`
-generates the architectural meshes, screens and collision shapes without
-source photographs. The build preserves the hand-maintained environment
-README, provenance, measurements and previews.
+`build_room.py` sets the starting poses and copies the seven models
+with their documentation, previews, loaders, semantics and notices into
+[the bundle](../../environments/aicor_sofa_room/README.md). It copies
+the repository notice and licence to `_repository/` and updates the
+bundled chair notice to point there. The scene uses the shelving
+divider's loader.
+
+`room_fixtures.py` generates the architectural meshes, screens and
+collision shapes without source photographs. The build preserves the
+hand-maintained environment README, provenance, measurements and previews.
 
 `verify_room.py` loads a temporary standalone copy, moves each loose
 object in turn and checks its visuals and collision shapes. It checks

@@ -28,11 +28,18 @@ def package(kind):
     source = OBJECTS / kind
     folder = source.relative_to(ROOT)
     target = ROOM / folder
-    (target / 'assets').mkdir(parents=True, exist_ok=True)
-    for filename in ('NOTICE.md', 'rights.json', 'semantics.json'):
+    target.mkdir(parents=True, exist_ok=True)
+    for filename in ('README.md', 'rights.json', 'semantics.json', 'model.urdf'):
         shutil.copyfile(source / filename, target / filename)
-    for mesh in (source / 'assets').glob('*.glb'):
-        shutil.copyfile(mesh, target / 'assets' / mesh.name)
+    # Three levels up now holds the room notice. Keep the chair's link to the repository.
+    notice = (source / 'NOTICE.md').read_text()
+    (target / 'NOTICE.md').write_text(notice.replace('(../../../NOTICE.md)',
+                                                    '(../../../_repository/NOTICE.md)'))
+    for pattern in ('assets/*.glb', 'renders/*.png', 'load*_in_blender.py'):
+        for path in source.glob(pattern):
+            output = target / path.relative_to(source)
+            output.parent.mkdir(exist_ok=True)
+            shutil.copyfile(path, output)
     return folder
 
 
@@ -40,7 +47,6 @@ def furniture():
     for kind, poses in FREE.items():
         folder = package(kind)
         urdf = folder / 'model.urdf'
-        shutil.copyfile(ROOT / urdf, ROOM / urdf)
         mesh = ET.parse(ROOM / urdf).find('link/visual/geometry/mesh').get('filename')
         for i, (x, y, yaw) in enumerate(poses, 1):
             name = f'{kind}_{i}'
@@ -58,11 +64,14 @@ def anchor(robot, child, xyz, yaw=0, parent='room'):
 
 def build():
     (ROOM / 'assets').mkdir(parents=True, exist_ok=True)
+    (ROOM / '_repository').mkdir(exist_ok=True)
+    for filename in ('NOTICE.md', 'LICENSE.txt'):
+        shutil.copyfile(ROOT / filename, ROOM / '_repository' / filename)
     robot = ET.Element('robot', name=ROOM.name)
     shell = ET.SubElement(robot, 'link', name='room')
     fixtures.export(ROOM, shell, 'room', fixtures.shell, DOORS, WINDOWS)
     for name, builder, centers, y in (('door', fixtures.door, DOORS, 0),
-                                      ('window', fixtures.window, WINDOWS, 4.95)):
+                                      ('window', fixtures.window, WINDOWS, fixtures.DEPTH)):
         template = ET.Element('link')
         fixtures.export(ROOM, template, name, builder)
         for i, x in enumerate(centers, 1):

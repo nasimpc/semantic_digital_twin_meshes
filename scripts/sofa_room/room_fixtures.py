@@ -9,6 +9,13 @@ from mathutils import Matrix
 from model import clear, numbers, origin
 
 
+# Clear interior dimensions in metres.
+WIDTH, DEPTH, HEIGHT = 8, 4.95, 3
+WALL_THICKNESS = .10
+DOOR_WIDTH, DOOR_HEIGHT = .90, 2.10
+WINDOW_WIDTH = 2
+
+
 def finish(name, rgb, rough=.6, metal=0, texture=None):
     material = bpy.data.materials.new(name)
     material.use_nodes = True
@@ -74,20 +81,25 @@ def shell(link, doors, windows):
     finish('carpet', '696868', .93, texture=pile)
     finish('paint', 'f4f1e8')
     finish('trim', '383637')
-    box('floor', 'carpet', (4, 2.475, -.05), (8, 4.95, .10), 0, link)
-    box('ceiling', 'paint', (4, 2.475, 3.05), (8, 4.95, .10), 0, link)
-    for side, sign in ((0, 1), (8, -1)):
-        box('end_wall', 'paint', (side-.05*sign, 2.475, 1.5), (.1, 4.95, 3), 0, link)
-        box('skirting', 'trim', (side+.007*sign, 2.475, .045), (.014, 4.95, .09), link=link)
-    for centers, radius, depth in ((doors, .45, -.05), (windows, 1, 5)):
-        for start, end in zip([0] + [x+radius for x in centers], [x-radius for x in centers] + [8]):
+    half_wall = WALL_THICKNESS/2
+    slab = (WIDTH, DEPTH, WALL_THICKNESS)
+    box('floor', 'carpet', (WIDTH/2, DEPTH/2, -half_wall), slab, 0, link)
+    box('ceiling', 'paint', (WIDTH/2, DEPTH/2, HEIGHT+half_wall), slab, 0, link)
+    for side, sign in ((0, 1), (WIDTH, -1)):
+        box('end_wall', 'paint', (side-half_wall*sign, DEPTH/2, HEIGHT/2),
+            (WALL_THICKNESS, DEPTH, HEIGHT), 0, link)
+        box('skirting', 'trim', (side+.007*sign, DEPTH/2, .045), (.014, DEPTH, .09), link=link)
+    for centers, radius, wall_y in ((doors, DOOR_WIDTH/2, -half_wall),
+                                   (windows, WINDOW_WIDTH/2, DEPTH+half_wall)):
+        for start, end in zip([0] + [x+radius for x in centers], [x-radius for x in centers] + [WIDTH]):
             x = (start+end)/2
-            box('pier', 'paint', (x, depth, 1.5), (end-start, .1, 3), 0, link)
+            box('pier', 'paint', (x, wall_y, HEIGHT/2), (end-start, WALL_THICKNESS, HEIGHT), 0, link)
             if centers == doors:
                 box('skirting', 'trim', (x, .007, .045), (end-start, .014, .09), link=link)
     for x in doors:
-        box('lintel', 'paint', (x, -.05, 2.55), (.9, .1, .9), 0, link)
-    box('service_wall', 'paint', (3.45, .09, 1.5), (1.35, .18, 3), .002, link)
+        box('lintel', 'paint', (x, -half_wall, (HEIGHT+DOOR_HEIGHT)/2),
+            (DOOR_WIDTH, WALL_THICKNESS, HEIGHT-DOOR_HEIGHT), 0, link)
+    box('service_wall', 'paint', (3.45, .09, HEIGHT/2), (1.35, .18, HEIGHT), .002, link)
     box('skirting', 'trim', (3.45, .187, .045), (1.35, .014, .09), link=link)
     for x in (.47, 1.15, 2, 3.45, 4.93, 5.96, 6.72, 7.54):
         depth = .18 if x == 3.45 else 0
@@ -102,7 +114,8 @@ def door(link):
     finish('oak', 'c28d55', texture=1 + .03*np.sin(grain*2) + .022*np.cos(grain*.6))
     finish('steel', 'c2c2bf', .3, .7)
     finish('frosted', '777269', .39)
-    box('jamb', 'steel', (0, -.05, 1.05), (.90, .10, 2.10), link=link)
+    box('jamb', 'steel', (0, -WALL_THICKNESS/2, DOOR_HEIGHT/2),
+        (DOOR_WIDTH, WALL_THICKNESS, DOOR_HEIGHT), link=link)
     box('door_leaf', 'oak', (0, .006, 1.04), (.864, .012, 2.08))
     box('vision_panel_rim', 'steel', (-.16, .014, 1.10), (.204, .004, 1.50))
     box('vision_panel', 'frosted', (-.16, .017, 1.10), (.18, .004, 1.476))
@@ -118,11 +131,12 @@ def window(link):
     finish('glazing', 'a4c5d3', .17, .18)
     finish('silver', 'cbcaca', .36, .55)
     finish('slats', '6f808d')
-    collision(link, 'closed_window', (0, .05, 1.5), (2, .10, 3))
-    box('sill', 'silver', (0, .005, .075), (2, .19, .15), .002, link)
+    collision(link, 'closed_window', (0, WALL_THICKNESS/2, HEIGHT/2),
+              (WINDOW_WIDTH, WALL_THICKNESS, HEIGHT))
+    box('sill', 'silver', (0, .005, .075), (WINDOW_WIDTH, .19, .15), .002, link)
     for x in (-.98, 0, .98):
-        box('mullion', 'frame', (x, .045, 1.575), (.04, .09, 2.85))
-    for z, h in ((.21, .12), (2.17, .38), (2.94, .12)):
+        box('mullion', 'frame', (x, .045, (HEIGHT+.15)/2), (.04, .09, HEIGHT-.15))
+    for z, h in ((.21, .12), (2.17, .38), (HEIGHT-.06, .12)):
         box('transom', 'frame', (0, .045, z), (1.92, .09, h))
     for sign in (-1, 1):
         x = sign*.49
