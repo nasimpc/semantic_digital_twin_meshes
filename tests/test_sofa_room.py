@@ -117,3 +117,39 @@ class SmallSofaTests(SofaChecks, unittest.TestCase):
     width = .9398
     minimum_foot_offset = .25
     seats = 1
+
+
+class WoodenStoolTests(unittest.TestCase):
+    def test_portable_stool_has_open_underside_and_movable_body(self):
+        folder = OBJECTS / 'wooden_stool'
+        robot = ET.parse(folder / 'model.urdf')
+        info = json.loads((folder / 'semantics.json').read_text())
+        self.assertEqual(len(robot.findall('link')), 1)
+        self.assertIsNone(robot.find('joint'))
+        link = robot.find('link')
+        collision_boxes = dict(boxes(link))
+        for axis, (low, high) in enumerate(((-.16, .16), (-.16, .16), (0, .46))):
+            self.assertAlmostEqual(min(b[axis][0] for b in collision_boxes.values()), low)
+            self.assertAlmostEqual(max(b[axis][1] for b in collision_boxes.values()), high)
+
+        # A 270 mm square volume must be accessible directly from below.
+        for x, y, z in collision_boxes.values():
+            self.assertTrue(x[1] <= -.135 or x[0] >= .135 or
+                            y[1] <= -.135 or y[0] >= .135 or z[0] >= .43)
+
+        mesh = Path(link.find('visual/geometry/mesh').get('filename'))
+        self.assertFalse(mesh.is_absolute())
+        self.assertNotIn('..', mesh.parts)
+        with (folder / mesh).open('rb') as file:
+            self.assertEqual(file.read(4), b'glTF')
+        self.assertEqual((info['units'], info['upAxis']), ('metres', 'Z'))
+        self.assertEqual(info['dimensions'], [.32, .32, .46])
+        self.assertEqual(info['joints'], {})
+        self.assertTrue(info['movable'])
+        self.assertEqual(info['body'], link.get('name'))
+        mass = float(link.find('inertial/mass').get('value'))
+        self.assertGreater(mass, 0)
+        self.assertAlmostEqual(info['physics']['massKilograms'], mass)
+        inertia = link.find('inertial/inertia')
+        for axis in ('ixx', 'iyy', 'izz'):
+            self.assertGreater(float(inertia.get(axis)), 0)
