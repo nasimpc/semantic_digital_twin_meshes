@@ -1,0 +1,85 @@
+"""Render the on-disk URDF bundles in Blender, after importing via their inspection loader."""
+import json
+import runpy
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).parent))
+from model import OBJECTS, clear
+
+
+def aim(obj, point):
+    obj.rotation_euler = (Vector(point) - obj.location).to_track_quat('-Z', 'Y').to_euler()
+
+
+def preview(folder):
+    clear()
+    info = json.loads((folder / 'semantics.json').read_text())
+    w, d, h = info['dimensions']
+    runpy.run_path(str(folder / 'load_in_blender.py'))['load'](folder)
+    scene = bpy.context.scene
+    visuals = bpy.data.collections['Visual Meshes'].objects
+    corners = [o.matrix_world @ Vector(v) for o in visuals if o.type == 'MESH' for v in o.bound_box]
+    bounds = [(min(axis), max(axis)) for axis in zip(*corners)]
+    print('BOUNDS', folder.name, bounds, flush=True)
+    for actual, expected in zip(bounds, [(-w/2, w/2), (-d/2, d/2), (0, h)]):
+        assert max(abs(a-b) for a,b in zip(actual, expected)) < .0001, (actual, expected)
+    # A flat physics contact represents the shallow folds in a seat. Probe
+    # the loaded GLB, including edges of each marked placement patch.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    surfaces = info['surfaces']
+    seat_count = {'large_sofa': 3, 'small_sofa': 1}.get(folder.name)
+    if seat_count is not None and len(surfaces) != seat_count:
+        raise ValueError(f'{folder.name} seat count should be {seat_count}, found {len(surfaces)}')
+    for surface in surfaces:
+        x0, x1, y0, y1 = surface['bounds']
+        for i in range(11):
+            for j in range(11):
+                point = (x0 + (x1-x0)*i/10, y0 + (y1-y0)*j/10, h+.1)
+                hit, pos, *_ = scene.ray_cast(depsgraph, point, (0, 0, -1))
+                assert hit and abs(pos.z - surface['height']) < .003, (surface['name'], pos)
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -.0002))
+    floor = bpy.data.materials.new('Studio floor')
+    floor.diffuse_color = (.44, .44, .44, 1)
+    floor.roughness = .85
+    bpy.context.object.data.materials.append(floor)
+    scene.world = bpy.data.worlds.new('Studio')
+    scene.world.color = (.5, .52, .56)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 8
+    scene.cycles.use_denoising = True
+    scene.render.resolution_percentage = 100
+    scene.render.resolution_x = 960
+    scene.render.resolution_y = 640 if w > 2*h else 800
+    scene.view_settings.view_transform = 'AgX'
+    scene.view_settings.look = 'AgX - Medium High Contrast'
+    bpy.ops.object.camera_add()
+    camera = scene.camera = bpy.context.object
+    scale = max(w, d, h)
+    for position, power, size in [((-1.4,-1.7,2.4), 150, 2), ((-.87,1.5,1.25), 21, 1.6), ((1.8,-1,.8), 20, 1)]:
+        bpy.ops.object.light_add(type='AREA', location=Vector(position)*scale)
+        light = bpy.context.object
+        light.data.energy = power*scale**2
+        light.data.size = size*scale
+        aim(light, (0, 0, h/2))
+
+    def shot(name, location, target, span):
+        camera.data.type = 'ORTHO'
+        camera.data.ortho_scale = span
+        camera.location = location
+        aim(camera, target)
+        scene.render.filepath = str(folder / 'renders' / (name + '.png'))
+        bpy.ops.render.render(write_still=True)
+
+    target = Vector((0, 0, h*.49))
+    span = max(w*1.17+d*.5, h*1.46+d*.5)
+    shot('rest', target + Vector((.81, -2.5, 1.05))*scale, target, span)
+    if folder.name.endswith('_sofa'):
+        shot('rear', target + Vector((-.97, 2.5, .61))*scale, target, span)
+
+
+for name in sys.argv[sys.argv.index('--')+1:]:
+    preview(OBJECTS / name)

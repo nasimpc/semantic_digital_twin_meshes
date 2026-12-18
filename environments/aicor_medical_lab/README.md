@@ -17,6 +17,30 @@ joint, and a bounded lid joint. `scene.json` records the opposing holder pairs
 and rotor-local sample positions. The included initial viewer frame opens the
 lid; a newly loaded planning world exposes both joints for ordinary CRAM control.
 
+## Inspect in Blender
+
+Start with an empty Blender scene. In the Text Editor, open
+[load_lab_in_blender.py](load_lab_in_blender.py) from this folder and select
+**Run Script**. The loader places the room, equipment, four glasses and stopper
+at the first recorded pose, with the centrifuge lid open. Use **Material
+Preview** in the 3D Viewport to see the imported materials.
+
+In the 3D Viewport, press `N` and open the **Medical Lab** tab. Select the
+**Centrifuge lid**, **Refrigerator door**, **Drawer**, or **All** (the default).
+**Initial** restores the selected parts to their recorded positions. **Closed**,
+**Half-open**, and **Open** move them to the lower limit, midpoint, or upper
+limit in the URDF. Each switch updates the visual meshes and both collision
+overlays in place so you can compare poses from the same view. The controls
+are available for the Blender session that ran the loader.
+
+The Outliner shows **Visual Meshes** and a hidden **URDF Collisions** collection.
+To inspect collision faces, hide **Visual Meshes** and show **URDF Collisions**.
+To check alignment, show **Visual Meshes** and **URDF Collisions**, then hide
+**Solid Colliders** and show **Wireframe Colliders**. Both collider views include
+the four glass-bottom meshes.
+
+## Laboratory controls
+
 The compact sample refrigerator stands beside the bench. Its glass door is a
 separate articulated body, and two shelves provide six numbered sample holders.
 The interactive physics session controls the door, observes supported samples,

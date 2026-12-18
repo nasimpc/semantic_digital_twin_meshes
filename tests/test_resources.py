@@ -36,6 +36,12 @@ class ResourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing resource.*trajectory.json'):
             validate(self.root)
 
+    def test_missing_semantics_reference_is_reported(self):
+        scene = self.environment / 'scene.json'
+        scene.write_text(json.dumps({'semantics': 'semantics.json'}))
+        with self.assertRaisesRegex(ValueError, 'Missing resource.*semantics.json'):
+            validate(self.root)
+
     def test_missing_device_mesh_is_reported(self):
         (self.device / 'assets/body.glb').unlink()
         with self.assertRaisesRegex(ValueError, 'Missing resource.*assets/body.glb'):
