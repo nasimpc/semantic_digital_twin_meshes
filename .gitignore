@@ -8,3 +8,6 @@ __pycache__/
 /aicor_medical_lab
 /centrifuge_manuals
 /graphs/
+
+# Local AICOR reference photographs
+/heic_images/
