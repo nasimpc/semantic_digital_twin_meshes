@@ -10,6 +10,7 @@ including its meshes, documentation and notices.
 | [Fruits and vegetables](produce/README.md) | Avocado with skin, flesh and pit as separate, painted glTF parts | `<produce>/model.urdf` or `model.blend` |
 | [Sofa-room chair](sofa_room/chair/README.md) | Rigid oak and chrome stool | [`chair/model.urdf`](sofa_room/chair/model.urdf) |
 | [Large sofa](sofa_room/large_sofa/README.md) | Black three-seat sofa with slim metal supports | [`large_sofa/model.urdf`](sofa_room/large_sofa/model.urdf) |
+| [Small sofa](sofa_room/small_sofa/README.md) | Matching single-seat armchair with square arms | [`small_sofa/model.urdf`](sofa_room/small_sofa/model.urdf) |
 
 The [web catalogue](https://sunava.github.io/private_meshes/) covers the
 articulated and laboratory collections, with a Laboratory category and an Articulated/Rigid filter.

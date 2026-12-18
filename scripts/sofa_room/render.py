@@ -31,8 +31,9 @@ def preview(folder):
     # the loaded GLB, including edges of each marked placement patch.
     depsgraph = bpy.context.evaluated_depsgraph_get()
     surfaces = info['surfaces']
-    if folder.name == 'large_sofa' and len(surfaces) != 3:
-        raise ValueError(f'Expected 3 surfaces on the large sofa, found {len(surfaces)}')
+    seat_count = {'large_sofa': 3, 'small_sofa': 1}.get(folder.name)
+    if seat_count is not None and len(surfaces) != seat_count:
+        raise ValueError(f'{folder.name} seat count should be {seat_count}, found {len(surfaces)}')
     for surface in surfaces:
         x0, x1, y0, y1 = surface['bounds']
         for i in range(11):

@@ -39,6 +39,7 @@ objects/                         independently loadable models
   sofa_room/
     chair/                       standalone oak and chrome stool
     large_sofa/                  three-seat sofa with black upholstery and chrome supports
+    small_sofa/                  matching single-seat armchair with square arms
 environments/                    assembled scenes and their configuration
   aicor_medical_lab/             room, equipment, placements and sample vessels
 ```

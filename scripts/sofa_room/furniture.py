@@ -3,10 +3,18 @@ from model import Model
 
 
 def large_sofa():
-    w, d, h = 2.04, 31*.0254, 28.5*.0254
-    m = Model('large_sofa', [w, d, h],
-              'Width is 204 cm, front-to-back depth is 31 inches and height is 28.5 inches. '
-              'The seat height, arm thickness and blade profiles are estimates from five photographs.')
+    return sofa('large_sofa', 2.04, 3, 'Width is 204 cm', 'five')
+
+
+def small_sofa():
+    return sofa('small_sofa', 37*.0254, 1, 'Width is 37 inches', 'four')
+
+
+def sofa(name, w, seats, width_note, photos):
+    d, h = 31*.0254, 28.5*.0254
+    m = Model(name, [w, d, h],
+              f'{width_note}, front-to-back depth is 31 inches and height is 28.5 inches. '
+              f'The seat height, arm thickness and blade profiles are estimates from {photos} photographs.')
     m.info.update(body=m.name, movable=True)
     part = m.part
     arm, blade = .17, .007
@@ -28,9 +36,9 @@ def large_sofa():
             part(side+'_'+end+'_glide', 'rubber', (px, py, .002), (.018, .046, .004))
         part(side+'_runner', 'chrome', (px, 0, base+.012), (blade, d-.086, .024), .001)
 
-    span = inner/3
-    for i in range(3):
-        x = (i-1)*span
+    span = inner/seats
+    for i in range(seats):
+        x = (i-(seats-1)/2)*span
         part(f'seat_{i+1}', 'leather', (x, 0, (seat+base)/2), (span, d-.006, seat-base),
              .006, cushion=True)
         part(f'back_{i+1}', 'leather', (x, d/2-.096, (h+.444)/2), (span, .18, h-.444), .007)

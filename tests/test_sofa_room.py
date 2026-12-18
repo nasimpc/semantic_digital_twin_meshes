@@ -19,9 +19,9 @@ def boxes(link):
         yield shape.get('name'), tuple((x-s/2, x+s/2) for x, s in zip(center, size))
 
 
-class LargeSofaTests(unittest.TestCase):
+class SofaChecks:
     def setUp(self):
-        self.folder = OBJECTS / 'large_sofa'
+        self.folder = OBJECTS / self.name
         self.robot = ET.parse(self.folder / 'model.urdf')
         self.link = self.robot.find('link')
         self.boxes = dict(boxes(self.link))
@@ -40,7 +40,7 @@ class LargeSofaTests(unittest.TestCase):
         with (self.folder / mesh).open('rb') as file:
             self.assertEqual(file.read(4), b'glTF')
 
-        expected = [(-1.02, 1.02), (-.3937, .3937), (0, .7239)]
+        expected = [(-self.width/2, self.width/2), (-.3937, .3937), (0, .7239)]
         for i, (low, high) in enumerate(expected):
             self.assertAlmostEqual(min(box[i][0] for box in self.boxes.values()), low)
             self.assertAlmostEqual(max(box[i][1] for box in self.boxes.values()), high)
@@ -50,7 +50,7 @@ class LargeSofaTests(unittest.TestCase):
         self.assertEqual(len(feet), 4)
         for x, y, z in self.boxes.values():
             if z[0] < .12:
-                self.assertGreater(min(map(abs, x)), .75)
+                self.assertGreater(min(map(abs, x)), self.minimum_foot_offset)
                 self.assertLess(x[1] - x[0], .025)
 
         # A continuous path of touching parts must connect each arm and
@@ -65,14 +65,14 @@ class LargeSofaTests(unittest.TestCase):
                     connected.append(pending.pop(name))
         self.assertFalse(pending, list(pending))
 
-    def test_three_separate_usable_seat_surfaces_follow_the_sofa(self):
+    def test_usable_seat_surfaces_follow_the_sofa(self):
         info = json.loads((self.folder / 'semantics.json').read_text())
         self.assertEqual((info['units'], info['upAxis']), ('metres', 'Z'))
-        self.assertEqual(info['dimensions'], [2.04, .7874, .7239])
+        self.assertEqual(info['dimensions'], [self.width, .7874, .7239])
         self.assertEqual(info['joints'], {})
         surfaces = info['surfaces']
-        self.assertEqual(len(surfaces), 3)
-        self.assertEqual(len({s['collision'] for s in surfaces}), 3)
+        self.assertEqual(len(surfaces), self.seats)
+        self.assertEqual(len({s['collision'] for s in surfaces}), self.seats)
         for surface in surfaces:
             self.assertEqual(surface['frame'], self.link.get('name'))
             self.assertEqual(surface['normal'], [0, 0, 1])
@@ -103,3 +103,17 @@ class LargeSofaTests(unittest.TestCase):
         x, y, z = vector(self.link.find('inertial/origin'), 'xyz')
         self.assertAlmostEqual(x, 0)
         self.assertTrue(-.3937 < y < .3937 and 0 < z < .7239)
+
+
+class LargeSofaTests(SofaChecks, unittest.TestCase):
+    name = 'large_sofa'
+    width = 2.04
+    minimum_foot_offset = .75
+    seats = 3
+
+
+class SmallSofaTests(SofaChecks, unittest.TestCase):
+    name = 'small_sofa'
+    width = .9398
+    minimum_foot_offset = .25
+    seats = 1
