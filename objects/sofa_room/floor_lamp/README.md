@@ -14,8 +14,11 @@ are estimates based on proportions in two photographs and nearby fixtures.
 | --- | --- |
 | Foot including pad | 340 diameter × 20 high |
 | Oval column | 90 wide × 44 deep × 1250 high |
-| Two rods | 14 diameter × 598 high, 50 between centres |
+| Two rods | 14 diameter, 598 span from column to head, 50 between centres |
 | Uplight | 620 wide × 360 deep × 72 high |
+
+Each 600 mm rod extends 2 mm into the head. The collision cylinders cover
+the exposed span.
 
 ![Two recessed strips on the underside of the uplight](renders/underside.png)
 

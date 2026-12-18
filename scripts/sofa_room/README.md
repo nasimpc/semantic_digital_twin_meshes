@@ -19,3 +19,7 @@ python3 scripts/validate_resources.py
 Edit the loader in this directory. The build copies it into the portable
 model folder. Maintain `README.md`, `NOTICE.md` and `rights.json` by hand
 in the model folder. Keep all three with the model when copying it.
+
+The floor lamp uses the same loader for its boxes and cylinders. Its model
+is maintained separately. After editing the loader, refresh the standalone
+copy with `cp scripts/sofa_room/load_in_blender.py objects/sofa_room/floor_lamp/`.

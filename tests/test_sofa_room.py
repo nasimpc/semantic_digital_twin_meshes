@@ -12,10 +12,15 @@ def vector(element, key):
     return tuple(map(float, element.attrib[key].split()))
 
 
-def boxes(link):
+def collision_bounds(link):
     for shape in link.findall('collision'):
         center = vector(shape.find('origin'), 'xyz')
-        size = vector(shape.find('geometry/box'), 'size')
+        geom, = shape.findall('geometry/*')
+        if geom.tag == 'cylinder':
+            diameter = 2 * float(geom.attrib['radius'])
+            size = diameter, diameter, float(geom.attrib['length'])
+        else:
+            size = vector(geom, 'size')
         yield shape.get('name'), tuple((x-s/2, x+s/2) for x, s in zip(center, size))
 
 
@@ -24,15 +29,15 @@ class SofaChecks:
         self.folder = OBJECTS / self.name
         self.robot = ET.parse(self.folder / 'model.urdf')
         self.link = self.robot.find('link')
-        self.boxes = dict(boxes(self.link))
+        self.boxes = dict(collision_bounds(self.link))
 
     def test_portable_rigid_body_with_measured_dimensions(self):
         self.assertEqual(len(self.robot.findall('link')), 1)
         self.assertIsNone(self.robot.find('joint'))
         self.assertGreater(float(self.link.find('inertial/mass').get('value')), 0)
         inertia = self.link.find('inertial/inertia')
-        for axis in ('ixx', 'iyy', 'izz'):
-            self.assertGreater(float(inertia.get(axis)), 0)
+        for diagonal in ('ixx', 'iyy', 'izz'):
+            self.assertGreater(float(inertia.get(diagonal)), 0)
 
         mesh = Path(self.link.find('visual/geometry/mesh').get('filename'))
         self.assertFalse(mesh.is_absolute())
@@ -119,52 +124,14 @@ class SmallSofaTests(SofaChecks, unittest.TestCase):
     seats = 1
 
 
-class WoodenStoolTests(unittest.TestCase):
-    def test_portable_stool_has_open_underside_and_movable_body(self):
-        folder = OBJECTS / 'wooden_stool'
+class PortableObjectTestCase(unittest.TestCase):
+    def assert_portable_body(self, folder: Path, dimensions: list[float]) -> ET.Element:
         robot = ET.parse(folder / 'model.urdf')
-        info = json.loads((folder / 'semantics.json').read_text())
-        self.assertEqual(len(robot.findall('link')), 1)
-        self.assertIsNone(robot.find('joint'))
-        link = robot.find('link')
-        collision_boxes = dict(boxes(link))
-        for axis, (low, high) in enumerate(((-.16, .16), (-.16, .16), (0, .46))):
-            self.assertAlmostEqual(min(b[axis][0] for b in collision_boxes.values()), low)
-            self.assertAlmostEqual(max(b[axis][1] for b in collision_boxes.values()), high)
-
-        # A 270 mm square volume must be accessible directly from below.
-        for x, y, z in collision_boxes.values():
-            self.assertTrue(x[1] <= -.135 or x[0] >= .135 or
-                            y[1] <= -.135 or y[0] >= .135 or z[0] >= .43)
-
-        mesh = Path(link.find('visual/geometry/mesh').get('filename'))
-        self.assertFalse(mesh.is_absolute())
-        self.assertNotIn('..', mesh.parts)
-        with (folder / mesh).open('rb') as file:
-            self.assertEqual(file.read(4), b'glTF')
-        self.assertEqual((info['units'], info['upAxis']), ('metres', 'Z'))
-        self.assertEqual(info['dimensions'], [.32, .32, .46])
-        self.assertEqual(info['joints'], {})
-        self.assertTrue(info['movable'])
-        self.assertEqual(info['body'], link.get('name'))
-        mass = float(link.find('inertial/mass').get('value'))
-        self.assertGreater(mass, 0)
-        self.assertAlmostEqual(info['physics']['massKilograms'], mass)
-        inertia = link.find('inertial/inertia')
-        for axis in ('ixx', 'iyy', 'izz'):
-            self.assertGreater(float(inertia.get(axis)), 0)
-
-
-class FloorLampTests(unittest.TestCase):
-    folder = OBJECTS / 'floor_lamp'
-
-    def test_portable_lamp_moves_as_one_body(self) -> None:
-        robot = ET.parse(self.folder / 'model.urdf')
         link, = robot.findall('link')
         self.assertIsNone(robot.find('joint'))
-        info = json.loads((self.folder / 'semantics.json').read_text())
+        info = json.loads((folder / 'semantics.json').read_text())
         self.assertEqual((info['units'], info['upAxis']), ('metres', 'Z'))
-        self.assertEqual(info['dimensions'], [.62, .36, 1.94])
+        self.assertEqual(info['dimensions'], dimensions)
         self.assertEqual(info['joints'], {})
         self.assertTrue(info['movable'])
         self.assertEqual(info['body'], link.attrib['name'])
@@ -174,42 +141,52 @@ class FloorLampTests(unittest.TestCase):
         self.assertEqual(info['physics']['massKilograms'], float(mass.attrib['value']))
         self.assertTrue(info['physics']['massEstimated'])
         inertia, = link.findall('inertial/inertia')
-        for axis in ('ixx', 'iyy', 'izz'):
-            self.assertGreater(float(inertia.attrib[axis]), 0)
+        for diagonal in ('ixx', 'iyy', 'izz'):
+            self.assertGreater(float(inertia.attrib[diagonal]), 0)
 
         visual, = link.findall('visual/geometry/mesh')
         mesh = Path(visual.attrib['filename'])
         self.assertFalse(mesh.is_absolute())
-        self.assertTrue((self.folder / mesh).resolve().is_relative_to(self.folder))
-        with (self.folder / mesh).open('rb') as file:
+        self.assertNotIn('..', mesh.parts)
+        self.assertTrue((folder / mesh).resolve().is_relative_to(folder))
+        with (folder / mesh).open('rb') as file:
             self.assertEqual(file.read(4), b'glTF')
+        bounds = dict(collision_bounds(link))
+        w, d, h = dimensions
+        for axis, (low, high) in enumerate(((-w/2, w/2), (-d/2, d/2), (0, h))):
+            self.assertAlmostEqual(min(b[axis][0] for b in bounds.values()), low)
+            self.assertAlmostEqual(max(b[axis][1] for b in bounds.values()), high)
+        return link
+
+
+class WoodenStoolTests(PortableObjectTestCase):
+    def test_portable_stool_has_open_underside_and_movable_body(self):
+        link = self.assert_portable_body(OBJECTS / 'wooden_stool', [.32, .32, .46])
+        collision_boxes = dict(collision_bounds(link))
+
+        # A 270 mm square volume must be accessible directly from below.
+        for x, y, z in collision_boxes.values():
+            self.assertTrue(x[1] <= -.135 or x[0] >= .135 or
+                            y[1] <= -.135 or y[0] >= .135 or z[0] >= .43)
+
+
+class FloorLampTests(PortableObjectTestCase):
+    folder = OBJECTS / 'floor_lamp'
+
+    def test_portable_lamp_moves_as_one_body(self) -> None:
+        self.assert_portable_body(self.folder, [.62, .36, 1.94])
 
     def test_round_foot_and_two_separate_rods_support_the_uplight(self) -> None:
         robot = ET.parse(self.folder / 'model.urdf')
-        bounds = {}
-        cylinders = set()
-        for shape in robot.findall('link/collision'):
-            name = shape.attrib['name']
-            center = vector(shape.find('origin'), 'xyz')
-            geom, = shape.findall('geometry/*')
-            if geom.tag == 'cylinder':
-                cylinders.add(name)
-                diameter = 2 * float(geom.attrib['radius'])
-                size = diameter, diameter, float(geom.attrib['length'])
-            else:
-                self.assertEqual(geom.tag, 'box')
-                size = vector(geom, 'size')
-            bounds[name] = [(x-s/2, x+s/2) for x, s in zip(center, size)]
-
-        for i, (low, high) in enumerate(((-.31, .31), (-.18, .18), (0, 1.94))):
-            self.assertAlmostEqual(min(b[i][0] for b in bounds.values()), low)
-            self.assertAlmostEqual(max(b[i][1] for b in bounds.values()), high)
-
+        link, = robot.findall('link')
+        bounds = dict(collision_bounds(link))
+        cylinders = {c.attrib['name'] for c in link.findall('collision')
+                     if c.find('geometry/cylinder') is not None}
         self.assertIn('weighted_disc', cylinders)
         column = bounds['column']
         self.assertAlmostEqual(bounds['weighted_disc'][2][1], column[2][0])
         # Both rods should meet the curved head 72 mm below its top.
-        head = max(bounds.values(), key=lambda b: b[0][1] - b[0][0])
+        head = bounds['uplight']
         self.assertAlmostEqual(head[2][0], 1.868)
         for rod in ('left_rod', 'right_rod'):
             self.assertIn(rod, cylinders)
