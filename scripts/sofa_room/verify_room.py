@@ -101,7 +101,7 @@ def verify_joints(robot, controls, collisions, screen):
         print(control.name, 'clear through full travel', flush=True)
 
 
-def verify_pose_presets(robot, controls):
+def verify_pose_presets(robot, controls, overlays):
     manager = bpy.context.window_manager
     initial = {control: control.matrix_local.copy() for control in controls}
     manager.aicor_sofa_room_pose_target = 'ALL'
@@ -117,6 +117,9 @@ def verify_pose_presets(robot, controls):
             error = control.matrix_local - (initial[control] @ motion)
             assert max(row.length for row in error) < 1e-5, (control.name, preset)
         assert manager.aicor_sofa_room_opening == fraction
+        for solid, wireframe in overlays:
+            error = solid.matrix_world - wireframe.matrix_world
+            assert max(row.length for row in error) < 1e-5, (solid.name, preset)
 
     manager.aicor_sofa_room_opening = .25
     assert all(control['Open'] == .25 for control in controls)
@@ -137,10 +140,35 @@ def verify(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     layout = json.loads((folder / 'scene.json').read_text())
     runpy.run_path(str(folder / 'load_in_blender.py'), run_name='__main__')
-    bpy.context.view_layer.layer_collection.children['URDF Collisions'].hide_viewport = False
-    bpy.context.view_layer.update()
+    view_layer = bpy.context.view_layer
+    collision_layer = view_layer.layer_collection.children['URDF Collisions']
+    solid_layer = collision_layer.children['Solid Colliders']
+    wireframe_layer = collision_layer.children['Wireframe Colliders']
+    visual_layer = view_layer.layer_collection.children['Visual Meshes']
+    assert collision_layer.hide_viewport and wireframe_layer.hide_viewport
+    assert not solid_layer.hide_viewport and collision_layer.collection.hide_render
+    collision_layer.hide_viewport = False
     visuals = set(bpy.data.collections['Visual Meshes'].objects)
-    collisions = set(bpy.data.collections['URDF Collisions'].objects)
+    collisions = set(solid_layer.collection.objects)
+    wireframes = {obj.data: obj for obj in wireframe_layer.collection.objects}
+    assert len(collisions) == len(wireframes) == len(wireframe_layer.collection.objects)
+    overlays = [(obj, wireframes[obj.data]) for obj in collisions]
+    for solid, wireframe in overlays:
+        assert solid.display_type == 'SOLID' and wireframe.display_type == 'WIRE'
+        assert wireframe.show_in_front and solid.parent == wireframe.parent
+    visual_layer.hide_viewport = True
+    view_layer.update()
+    assert all(not obj.visible_get() for obj in visuals | set(wireframes.values()))
+    assert all(obj.visible_get() == (not obj.name.startswith('ceiling')) for obj in collisions)
+    visual_layer.hide_viewport = False
+    solid_layer.hide_viewport = True
+    wireframe_layer.hide_viewport = False
+    view_layer.update()
+    assert all(not obj.visible_get() for obj in collisions)
+    assert all(obj.visible_get() == (not obj.name.startswith('ceiling')) for obj in wireframes.values())
+    solid_layer.hide_viewport = False
+    view_layer.update()
+    print('Independent solid and wireframe collision visibility verified', flush=True)
     items = [bpy.data.objects[obj['id']] for obj in layout['objects']]
     controls = [obj for obj in bpy.data.objects if 'Open' in obj]
     assert len(items) == 12 and len(controls) == 16
@@ -152,7 +180,9 @@ def verify(folder):
     verify_placements(items + fixed, collisions)
     verify_mobility(items, visuals, collisions)
     robot = ET.parse(folder / layout['models'][0]['urdf'])
-    verify_pose_presets(robot, controls)
+    verify_pose_presets(robot, controls, overlays)
+    wireframe_layer.hide_viewport = True
+    view_layer.update()
     verify_joints(robot, controls, collisions, fixed[-1])
 
 

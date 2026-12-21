@@ -14,7 +14,7 @@ Three pairs of tall windows line the opposite wall.
 Copy this whole folder with its [notices](NOTICE.md). Start with an empty
 scene, open [load_in_blender.py](load_in_blender.py) in the Text Editor
 and select **Run Script**. Switch to **Material Preview**. The loader
-hides the ceiling in the viewport for a clear top view.
+hides the visual and collision ceiling in the viewport for a clear top view.
 
 - Select a root empty such as `small_sofa_3` in the Outliner and press
   `G` to move it. Each of the 12 loose objects moves independently.
@@ -27,8 +27,11 @@ hides the ceiling in the viewport for a clear top view.
   Properties → Open** from 0 to 1 to control it directly, including in a
   saved Blender file. Every joint starts closed. The 11 divider doors and
   two console flaps swing 90°. The three console drawers travel 320 mm.
-- Show **URDF Collisions** in the Outliner to inspect the wireframes.
-  Visual meshes and collision shapes follow the same controls.
+- To inspect solid collision meshes, hide **Visual Meshes** and show
+  **URDF Collisions → Solid Colliders** in the Outliner.
+- To check alignment, show **Visual Meshes** and **URDF Collisions**, then
+  hide **Solid Colliders** and show **Wireframe Colliders**. Visual meshes
+  and both collision views follow the same controls.
 
 ## Load the environment
 

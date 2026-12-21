@@ -132,7 +132,20 @@ def load(folder):
     for collection in (visuals, collisions):
         scene.collection.children.link(collection)
     collisions.hide_render = True
-    bpy.context.view_layer.layer_collection.children[collisions.name].hide_viewport = True
+    solid = bpy.data.collections.new('Solid Colliders')
+    wireframe = bpy.data.collections.new('Wireframe Colliders')
+    collisions.children.link(solid)
+    collisions.children.link(wireframe)
+    for view_layer in scene.view_layers:
+        collision_layer = view_layer.layer_collection.children[collisions.name]
+        collision_layer.hide_viewport = True
+        collision_layer.children[wireframe.name].hide_viewport = True
+
+    material = bpy.data.materials.new('Collision Grey')
+    material.diffuse_color = (.45, .45, .45, 1.)
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Base Color'].default_value = material.diffuse_color
 
     def empty(name, parent=None):
         obj = bpy.data.objects.new(name, None)
@@ -209,11 +222,18 @@ def load(folder):
                 data = bpy.data.meshes.new(shape.get('name'))
                 bm.to_mesh(data)
                 bm.free()
+                data.materials.append(material)
                 obj = bpy.data.objects.new(shape.get('name'), data)
-                collisions.objects.link(obj)
-                obj.display_type = 'WIRE'
+                solid.objects.link(obj)
+                obj.display_type = 'SOLID'
                 obj.parent = parent
                 obj.location = vector(shape.find('origin'), 'xyz')
+
+                outline = obj.copy()
+                outline.name = f'{obj.name} (wireframe)'
+                outline.display_type = 'WIRE'
+                outline.show_in_front = True
+                wireframe.objects.link(outline)
         bpy.context.view_layer.update()
 
     identity = [0, 0, 0, 0, 0, 0, 1]
@@ -225,9 +245,10 @@ def load(folder):
             joint_values = (trajectory.get('frames') or [{}])[0]
         add(folder / 'environment.urdf', layout['name'], identity, joint_values)
         # Keep the shell complete but leave a clear top view in the viewport.
-        for obj in visuals.objects:
-            if obj.name.startswith('ceiling'):
-                obj.hide_set(True)
+        for collection in (visuals, solid, wireframe):
+            for obj in collection.objects:
+                if obj.name.startswith('ceiling'):
+                    obj.hide_set(True)
         for obj in layout['objects']:
             add(folder / obj['urdf'], obj['id'], obj['spawn'], {})
     else:

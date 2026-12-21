@@ -11,7 +11,9 @@ Mass and inertia use estimated bulk densities and the parallel axis theorem.
 [semantics.json](semantics.json) gives coordinates relative to the named links.
 
 Run [load_in_blender.py](load_in_blender.py) in an empty Blender scene.
-Toggle **URDF Collisions** in the Outliner to inspect the wireframes.
+Hide **Visual Meshes** and show **URDF Collisions → Solid Colliders** in the
+Outliner to inspect collision faces. Switch to **Wireframe Colliders** to
+compare them with the visual meshes.
 Keep the [notice](NOTICE.md) with the model.
 
 ## Motion
