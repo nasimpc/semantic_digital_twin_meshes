@@ -54,8 +54,12 @@ def preview(folder):
     scene.render.resolution_percentage = 100
     scene.render.resolution_x = 960
     scene.render.resolution_y = 640 if w > 2*h else 800
-    scene.view_settings.view_transform = 'AgX'
-    scene.view_settings.look = 'AgX - Medium High Contrast'
+    if bpy.app.version >= (4, 0, 0):
+        scene.view_settings.view_transform = 'AgX'
+        scene.view_settings.look = 'AgX - Medium High Contrast'
+    else:
+        scene.view_settings.view_transform = 'Filmic'
+        scene.view_settings.look = 'Medium High Contrast'
     bpy.ops.object.camera_add()
     camera = scene.camera = bpy.context.object
     scale = max(w, d, h)

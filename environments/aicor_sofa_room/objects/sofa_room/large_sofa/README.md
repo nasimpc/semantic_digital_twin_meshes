@@ -4,6 +4,12 @@ The AICOR sofa room's three-seat sofa has black upholstery, box arms and
 slim chrome supports. The tall rear supports carry the back cushions above
 a narrow gap.
 
+The GLB embeds the black leather colour, tangent-space grain and roughness
+maps. The three seats have different compression patterns. The folds,
+continuous piping, stitches and bevels on the blades are modelled in the
+mesh. Use a renderer with physically based materials and an illuminated
+environment to see the grain and chrome reflections change with the view.
+
 | Front and seats | Rear supports |
 | --- | --- |
 | ![Three seat cushions and matching back panels](renders/rest.png) | ![Tall rear supports and gap below the back](renders/rear.png) |
@@ -30,7 +36,8 @@ The inertia estimate combines the individual box inertias about the common
 centre of mass using the parallel axis theorem. Effective densities account
 for voids in the upholstery and frame. They are 85 kg/m³ for upholstered
 sections, 3,200 kg/m³ for metal supports and 1,000 kg/m³ for glide pads.
-Edge piping and leather folds are visual details.
+The shaped upholstery, stitching and edge treatments leave the collision
+boxes and mass properties unchanged.
 
 ## Place an object on a seat
 

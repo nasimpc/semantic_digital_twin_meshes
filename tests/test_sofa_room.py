@@ -116,6 +116,31 @@ class LargeSofaTests(SofaChecks, unittest.TestCase):
     minimum_foot_offset = .75
     seats = 3
 
+    def test_upholstery_embeds_colour_grain_and_roughness(self):
+        mesh = self.link.find('visual/geometry/mesh').get('filename')
+        with (self.folder / mesh).open('rb') as file:
+            file.seek(12)  # GLB header, followed by the JSON chunk.
+            length = int.from_bytes(file.read(4), 'little')
+            self.assertEqual(file.read(4), b'JSON')
+            gltf = json.loads(file.read(length))
+        for item in gltf['meshes']:
+            for primitive in item['primitives']:
+                material = gltf['materials'][primitive['material']]
+                pbr = material['pbrMetallicRoughness']
+                if 'baseColorTexture' not in pbr:
+                    continue
+                self.assertIn('TEXCOORD_0', primitive['attributes'])
+                self.assertIn('normalTexture', material)
+                self.assertIn('metallicRoughnessTexture', pbr)
+                for slot in (pbr['baseColorTexture'], material['normalTexture'],
+                             pbr['metallicRoughnessTexture']):
+                    texture = gltf['textures'][slot['index']]
+                    image = gltf['images'][texture['source']]
+                    self.assertIn('bufferView', image)
+                    self.assertNotIn('uri', image)
+                return
+        self.fail('No upholstery texture on the sofa')
+
 
 class SmallSofaTests(SofaChecks, unittest.TestCase):
     name = 'small_sofa'

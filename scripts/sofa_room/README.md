@@ -95,7 +95,9 @@ previews show a different layout.
 
 ## Rebuild the sofas
 
-Run from the repository root in Blender 5.3. The build replaces the GLB,
+Run from the repository root. The large sofa build and previews have been
+verified on Blender 3.6.23 with Filmic. The preview script selects AgX
+on Blender 4 and later. The build replaces the GLB,
 `model.urdf`, `semantics.json` and `load_in_blender.py` for each
 selected model under `objects/sofa_room/`. It uses procedural materials
 and requires no reference photos. Omit either name to rebuild one sofa.
@@ -105,7 +107,7 @@ checks the dimensions and seat surfaces, then replaces
 the front and rear previews.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/build.py -- large_sofa small_sofa
+blender -b -t 1 --factory-startup --python-exit-code 1 -P scripts/sofa_room/build.py -- large_sofa small_sofa
 blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/render.py -- large_sofa small_sofa
 python3 -m unittest discover -s tests -p test_sofa_room.py
 python3 scripts/validate_resources.py
@@ -114,6 +116,23 @@ python3 scripts/validate_resources.py
 Edit the loader in this directory. The build copies it into the portable
 model folder. Maintain `README.md`, `NOTICE.md` and `rights.json` by hand
 in the model folder. Keep all three with the model when copying it.
+
+Use one thread for the GLB export when comparing bytes on the same Blender
+installation. Multithreaded vertex normal calculations can round differently.
+Rendering can still use all cores. Run the room assembly after changing a
+master to include its GLB, documentation and previews.
+
+### Sofa finishes
+
+Both masters use the colour and roughness settings in `model.py` and the
+physical texture scale in `leather.py`. A 256 mm tile stores 1024 samples
+per side. The radial and angular amplitudes came from a locally measured
+512 × 300 pixel area of the large sofa arm. The strongest band was about
+0.45 cycles/mm. The scale estimate uses the arm dimensions in perspective.
+The generator assigns new phases with a fixed seed and synthesises colour,
+normal and roughness maps. The published maps contain no lighting or photos.
+Change the fit and creases in `panels.py` and keep placement surfaces in
+`furniture.py`. Rebuild both masters and their previews for shared changes.
 
 The floor lamp uses the same loader for its boxes and cylinders. Its model
 is maintained separately. After editing the loader, refresh the standalone

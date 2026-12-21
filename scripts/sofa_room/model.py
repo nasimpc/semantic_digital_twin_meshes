@@ -1,6 +1,5 @@
 """Generate Z-up visual meshes and URDF primitives from the same link-local geometry."""
 import json
-import math
 import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -10,14 +9,17 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from leather import upholstery
+from panels import panel
+
 ROOT = Path(__file__).resolve().parents[2]
 OBJECTS = ROOT / 'objects' / 'sofa_room'
 LOADER = Path(__file__).with_name('load_in_blender.py')
 
 # sRGB, roughness, metallic and effective bulk density in kg/m³ (including voids).
 FINISH = {
-    'leather': ('181719', .39, 0, 85), 'piping': ('0f0d10', .32, 0, 80),
-    'chrome': ('d4d7da', .24, .86, 3200), 'rubber': ('9c9b95', .72, 0, 1000),
+    'leather': ('171516', .366, 0, 85), 'piping': ('171517', .38, 0, 80),
+    'chrome': ('d8dadd', .135, .97, 3200), 'rubber': ('bebdb5', .56, 0, 1000),
 }
 
 
@@ -34,17 +36,7 @@ def material(name):
     shader.inputs['Roughness'].default_value = roughness
     shader.inputs['Metallic'].default_value = metal
     if name == 'leather':
-        # Bake tileable upholstery grain into the GLB for non-Blender viewers.
-        n = 512
-        grain = np.random.default_rng(42).normal(0, .068, (n, n))
-        pixels = np.ones((n, n, 4), dtype=np.float32)
-        pixels[:, :, :3] = np.clip(rgb * (1 + grain[:, :, None]), 0, 1)
-        image = bpy.data.images.new(name + ' grain', n, n, alpha=False)
-        image.pixels.foreach_set(pixels.ravel())
-        image.pack()
-        tex = mat.node_tree.nodes.new('ShaderNodeTexImage')
-        tex.image = image
-        mat.node_tree.links.new(tex.outputs['Color'], shader.inputs['Base Color'])
+        upholstery(mat.node_tree, shader, rgb, roughness)
     return mat
 
 
@@ -83,53 +75,34 @@ class Model:
             bounds=[round(v, 7) for v in bounds], normal=[0, 0, 1], collision=collision,
         ))
 
-    def part(self, name, finish, center, size, bevel=.002, *, collision=True, cushion=False):
+    def cushion(self, name, kind, center, size):
+        panel(name, kind, center, size, material('leather'), material('piping'))
+        self.collision(name, 'leather', center, size)
+
+    def part(self, name, finish, center, size, bevel=.002):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1)
         for v in bm.verts:
             v.co = Vector(a*b for a, b in zip(v.co, size))
-        if cushion:
-            # Tensioned upholstery with a shallow seat impression and small radial folds.
-            top = max(bm.faces, key=lambda f: f.calc_center_median().z)
-            bmesh.ops.subdivide_edges(bm, edges=list(top.edges), cuts=68, use_grid_fill=True)
-            for v in bm.verts:
-                x, y, z = v.co
-                if z <= 0:
-                    continue
-                u, w = 2*x/size[0], 2*y/size[1]
-                # Slightly offset wear patterns on neighbouring seats.
-                r = math.hypot(u - .15*math.sin(7*center[0]), w+.2)
-                folds = math.sin(35*r + 3*math.sin(5*u + center[0]*9))
-                ripple = math.sin(19*math.atan2(w+.2, u) + 8*r)
-                sag = .001 - .0032*math.exp(-7*r*r)
-                v.co.z += max(0, (1-u*u)*(1-w*w)) * (sag + .0013*r*folds*ripple)
-            for f in bm.faces:
-                f.smooth = f.calc_center_median().z > size[2]*.4
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
         bm.free()
         mesh.update()
-        if finish == 'leather':
-            uv = mesh.uv_layers.new()
-            for face in mesh.polygons:
-                axis = max(range(3), key=lambda i: abs(face.normal[i]))
-                a, b = [i for i in range(3) if i != axis]
-                for i in face.loop_indices:
-                    p = mesh.vertices[mesh.loops[i].vertex_index].co
-                    uv.data[i].uv = ((p[a]+center[a])/.48, (p[b]+center[b])/.48)
         mesh.materials.append(material(finish))
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)
         obj.location = center
         if bevel:
+            if hasattr(mesh, 'use_auto_smooth'):  # Blender 3.6 weighted normals
+                mesh.use_auto_smooth = True
             edge = obj.modifiers.new('Edge radius', 'BEVEL')
             edge.width = min(bevel, min(size)*.46)
-            edge.segments = 4 if bevel >= .008 else 2
+            edge.segments = 5
             edge.harden_normals = True
-            if not cushion:
-                obj.modifiers.new('Face normals', 'WEIGHTED_NORMAL')
-        if not collision:
-            return
+            obj.modifiers.new('Face normals', 'WEIGHTED_NORMAL')
+        self.collision(name, finish, center, size)
+
+    def collision(self, name, finish, center, size):
         node = ET.SubElement(self.link, 'collision', name=name)
         origin(node, center)
         geometry = ET.SubElement(node, 'geometry')
