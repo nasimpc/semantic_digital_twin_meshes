@@ -154,6 +154,32 @@ def load(folder):
         obj.empty_display_size = .08
         return obj
 
+    masters = {}
+
+    def add_visual(path, parent):
+        if path in masters:
+            # Copy the object hierarchy but keep its mesh and material data linked.
+            copies = {obj: obj.copy() for obj in masters[path]}
+            for source, obj in copies.items():
+                visuals.objects.link(obj)
+                obj.parent = copies.get(source.parent, parent)
+            return
+
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(path))
+        imported = set(bpy.data.objects) - before
+        for obj in imported:
+            visuals.objects.link(obj)
+            for collection in list(obj.users_collection):
+                if collection != visuals:
+                    collection.objects.unlink(obj)
+            if obj.parent not in imported:
+                # Asset GLBs already use the Z-up URDF basis.
+                matrix = Matrix.Rotation(-pi/2, 4, 'X') @ obj.matrix_world
+                obj.parent = parent
+                obj.matrix_local = matrix
+        masters[path] = imported
+
     def add(path, name, pose, joint_values):
         root = empty(name)
         root.location = pose[:3]
@@ -195,19 +221,7 @@ def load(folder):
         for link in robot.findall('link'):
             parent = frames.get(link.get('name'), root)
             for mesh in link.findall('visual/geometry/mesh'):
-                before = set(bpy.data.objects)
-                bpy.ops.import_scene.gltf(filepath=str(path.parent / mesh.get('filename')))
-                imported = set(bpy.data.objects) - before
-                for obj in imported:
-                    visuals.objects.link(obj)
-                    for collection in list(obj.users_collection):
-                        if collection != visuals:
-                            collection.objects.unlink(obj)
-                    if obj.parent not in imported:
-                        # Asset GLBs already use the Z-up URDF basis.
-                        matrix = Matrix.Rotation(-pi/2, 4, 'X') @ obj.matrix_world
-                        obj.parent = parent
-                        obj.matrix_local = matrix
+                add_visual(path.parent / mesh.attrib['filename'], parent)
             for shape in link.findall('collision'):
                 bm = bmesh.new()
                 geom = shape.find('geometry/*')

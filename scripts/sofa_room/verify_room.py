@@ -4,6 +4,7 @@ import runpy
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 import bpy
@@ -38,15 +39,47 @@ def verify_placements(items, collisions):
     print('No overlapping furniture, fixtures or room boundaries at rest')
 
 
-def verify_mobility(items, visuals, collisions):
-    poses = {p: p.matrix_world.translation.copy() for p in visuals | collisions}
+def verify_shared_visuals(placements, items, visuals):
+    masters = {}
+    for placement, root in zip(placements, items):
+        kind = placement['type']
+        parts = set(root.children_recursive) & visuals
+        data = Counter((obj.data, tuple(slot.material for slot in obj.material_slots))
+                       for obj in parts if obj.type == 'MESH')
+        reference = masters.setdefault(kind, data)
+        assert data and data == reference, root.name
+
+    large = {mesh for mesh, _ in masters['large_sofa']}
+    assert large.isdisjoint(mesh for mesh, _ in masters['small_sofa'])
+    # Demonstrate a viewport material edit on the temporary room.
+    stool = bpy.data.objects['wooden_stool_1']
+    material = next(obj.active_material for obj in stool.children_recursive
+                    if obj in visuals and obj.active_material)
+    original = tuple(material.diffuse_color)
+    marker = (1., 0., 1., 1.)
+    assert original != marker
+    try:
+        material.diffuse_color = marker
+        for placement, root in zip(placements, items):
+            changed = any(tuple(slot.material.diffuse_color) == marker
+                          for obj in root.children_recursive if obj in visuals
+                          for slot in obj.material_slots if slot.material)
+            assert changed == (placement['type'] == 'wooden_stool'), root.name
+    finally:
+        material.diffuse_color = original
+    print('Repeated placements share meshes and materials with distinct sofa geometry')
+
+
+def verify_mobility(items, visuals, collisions, wires):
+    poses = {p: p.matrix_world.translation.copy() for p in visuals | collisions | wires}
     for root in items:
         parts = set(root.children_recursive)
         visual_box = bounds(parts & visuals)
-        collision_box = bounds(parts & collisions)
         assert abs(visual_box[2][0]) < .0001, root.name
-        assert all(abs(a-c) < .001 and abs(b-d) < .001
-                   for (a, b), (c, d) in zip(visual_box, collision_box)), (root.name, visual_box, collision_box)
+        for layer in (collisions, wires):
+            collision_box = bounds(parts & layer)
+            assert all(abs(a-c) < .001 and abs(b-d) < .001
+                       for (a, b), (c, d) in zip(visual_box, collision_box)), (root.name, visual_box, collision_box)
         delta = Vector((.1, -.2, .3))
         old = root.location.copy()
         root.location += delta
@@ -179,7 +212,8 @@ def verify(folder):
     print(f'Loaded {len(visuals)} visuals and {len(collisions)} colliders from {folder}')
     fixed = [bpy.data.objects['place_' + name] for name in ('shelving_divider', 'tv_console', 'tv_screen')]
     verify_placements(items + fixed, collisions)
-    verify_mobility(items, visuals, collisions)
+    verify_shared_visuals(layout['objects'], items, visuals)
+    verify_mobility(items, visuals, collisions, set(wireframes.values()))
     robot = ET.parse(folder / layout['models'][0]['urdf'])
     verify_pose_presets(robot, controls, overlays)
     wireframe_layer.hide_viewport = True

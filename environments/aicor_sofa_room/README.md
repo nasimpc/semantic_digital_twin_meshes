@@ -19,6 +19,8 @@ its interior.
 
 - Select a root empty such as `small_sofa_3` in the Outliner and press
   `G` to move it. Each of the 12 loose objects moves independently.
+- Edit a mesh in **Edit Mode** or change its material to update every
+  placement of that furniture type. Large and small sofas have separate meshes.
 - In the 3D Viewport, press `N` and open **Sofa Room → Pose Presets**.
   Select **All** or an individual joint, then choose **Initial**, **Closed**,
   **Half-open** or **Open**. Use the **Opening** slider for intermediate poses.
