@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 ROOM = Path(__file__).resolve().parents[2] / 'environments' / 'aicor_sofa_room'
 
@@ -51,19 +51,20 @@ def verify_shared_visuals(placements, items, visuals):
 
     large = {mesh for mesh, _ in masters['large_sofa']}
     assert large.isdisjoint(mesh for mesh, _ in masters['small_sofa'])
+
     # Demonstrate a viewport material edit on the temporary room.
+    def colors(root):
+        return {slot.material: tuple(slot.material.diffuse_color)
+                for obj in root.children_recursive if obj in visuals
+                for slot in obj.material_slots if slot.material}
+
+    before = {root: colors(root) for root in items}
     stool = bpy.data.objects['wooden_stool_1']
-    material = next(obj.active_material for obj in stool.children_recursive
-                    if obj in visuals and obj.active_material)
-    original = tuple(material.diffuse_color)
-    marker = (1., 0., 1., 1.)
-    assert original != marker
+    material, original = next(iter(before[stool].items()))
     try:
-        material.diffuse_color = marker
+        material.diffuse_color[0] = 0. if original[0] > .5 else 1.
         for placement, root in zip(placements, items):
-            changed = any(tuple(slot.material.diffuse_color) == marker
-                          for obj in root.children_recursive if obj in visuals
-                          for slot in obj.material_slots if slot.material)
+            changed = colors(root) != before[root]
             assert changed == (placement['type'] == 'wooden_stool'), root.name
     finally:
         material.diffuse_color = original
@@ -71,7 +72,7 @@ def verify_shared_visuals(placements, items, visuals):
 
 
 def verify_mobility(items, visuals, collisions, wires):
-    poses = {p: p.matrix_world.translation.copy() for p in visuals | collisions | wires}
+    poses = {p: p.matrix_world.copy() for p in bpy.context.scene.objects}
     for root in items:
         parts = set(root.children_recursive)
         visual_box = bounds(parts & visuals)
@@ -80,15 +81,16 @@ def verify_mobility(items, visuals, collisions, wires):
             collision_box = bounds(parts & layer)
             assert all(abs(a-c) < .001 and abs(b-d) < .001
                        for (a, b), (c, d) in zip(visual_box, collision_box)), (root.name, visual_box, collision_box)
-        delta = Vector((.1, -.2, .3))
+        parts.add(root)
         old = root.location.copy()
-        root.location += delta
-        bpy.context.view_layer.update()
-        for obj, start in poses.items():
-            target = start + delta if obj in parts else start
-            assert (obj.matrix_world.translation - target).length < .0001, (root.name, obj.name)
-        root.location = old
-        bpy.context.view_layer.update()
+        for delta in (Vector((.1, -.2, .3)), Vector((0, 0, 0))):
+            root.location = old + delta
+            bpy.context.view_layer.update()
+            motion = Matrix.Translation(delta)
+            for obj, start in poses.items():
+                target = motion @ start if obj in parts else start
+                error = obj.matrix_world - target
+                assert max(row.length for row in error) < .0001, (root.name, obj.name)
     print('Each of the 12 poses moves only its own visuals and colliders')
 
 
@@ -204,6 +206,14 @@ def verify(folder):
     view_layer.update()
     print('Independent solid and wireframe collision visibility verified', flush=True)
     items = [bpy.data.objects[obj['id']] for obj in layout['objects']]
+    trajectory = json.loads((folder / layout['trajectory']).read_text())
+    initial = trajectory['objects'][0]
+    assert set(initial) == {root.name for root in items}
+    for root in items:
+        x, y, z, qx, qy, qz, qw = initial[root.name]
+        rotation = Quaternion((qw, qx, qy, qz)).to_matrix().to_4x4()
+        expected = Matrix.Translation((x, y, z)) @ rotation
+        assert max(row.length for row in root.matrix_world - expected) < 1e-5, root.name
     controls = [obj for obj in bpy.data.objects if 'Open' in obj]
     assert len(items) == 12 and len(controls) == 16
     for root in items + controls:
