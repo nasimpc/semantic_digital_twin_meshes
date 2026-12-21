@@ -44,3 +44,9 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(json.loads((after / 'settings.json').read_text()), settings)
             for name in settings['views']:
                 self.assertTrue((after / f'{name}.png').is_file())
+
+            # A failed refresh must leave the last complete pair available.
+            (root / 'environments').rename(root / 'unavailable')
+            failed = subprocess.run(command + ['after', '--draft'], cwd=root, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertEqual(json.loads((after / 'settings.json').read_text()), settings)

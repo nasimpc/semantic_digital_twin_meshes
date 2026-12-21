@@ -135,9 +135,21 @@ def main():
         settings = json.loads(baseline.read_text())
         if settings['blender'] != bpy.app.version_string:
             parser.error(f"Use Blender {settings['blender']} for this pair")
-        # A partial rerun must not appear complete to the comparison sheet.
-        (folder / 'settings.json').unlink(missing_ok=True)
-    capture(folder, settings)
+
+    # Keep the sheet pointing at a complete set while Cycles renders a new one.
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
+        pending = Path(temp) / 'pending'
+        capture(pending, settings)
+        previous = Path(temp) / 'previous'
+        if folder.exists():
+            folder.rename(previous)
+        try:
+            pending.rename(folder)
+        except OSError:
+            if previous.exists():
+                previous.rename(folder)
+            raise
 
 
 if __name__ == '__main__':

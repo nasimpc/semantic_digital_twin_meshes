@@ -69,9 +69,10 @@ sample count and seed. Both runs use a 36 mm sensor, no contrast look, gamma 1
 and Cycles denoising. The rear camera clips past the window wall so the sofa
 can stay in place. Each detail checks the centre ray against the loaded sofa.
 
-Move the entire `full/` directory to a private archive inside
-`.sofa-room-review/` before starting another pair. For a quick separate
-pair, append `--draft` to each command. Run the same two-stage smoke test
+Before starting another pair, rename `full/` in place, for example to
+`.sofa-room-review/filmic-2ddee43/`. Keep it alongside `references/` so
+the sheet's relative links still work. For a quick separate pair, append
+`--draft` to each command. Run the same two-stage smoke test
 without photos using `python3 -m unittest discover -s tests -p test_sofa_room_review.py`.
 Set `BLENDER` to the executable if it is outside your PATH.
 
@@ -87,8 +88,8 @@ joins are unusually straight, with little of the photographed compression,
 grain or variation in highlights. The rear gap is regular across all three
 backs. At 22.1 cm the seam lacks folds. At 26.1 cm the arm edge looks smooth
 and its piping is hard to distinguish. At 24.8 cm the metal support has a
-muted reflection. The window panels obscure the exterior and the carpet dots have much
-lower contrast. The open top and absent door-side wall are intentional.
+muted reflection. The window panels obscure the exterior and the carpet dots
+have much lower contrast. The open top and absent door-side wall are intentional.
 Use these captures as the baseline for visual changes. The older enclosed
 previews show a different layout.
 
