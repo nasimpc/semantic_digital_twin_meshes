@@ -84,7 +84,6 @@ def shell(link, doors, windows):
     half_wall = WALL_THICKNESS/2
     slab = (WIDTH, DEPTH, WALL_THICKNESS)
     box('floor', 'carpet', (WIDTH/2, DEPTH/2, -half_wall), slab, 0, link)
-    box('ceiling', 'paint', (WIDTH/2, DEPTH/2, HEIGHT+half_wall), slab, 0, link)
     for side, sign in ((0, 1), (WIDTH, -1)):
         box('end_wall', 'paint', (side-half_wall*sign, DEPTH/2, HEIGHT/2),
             (WALL_THICKNESS, DEPTH, HEIGHT), 0, link)

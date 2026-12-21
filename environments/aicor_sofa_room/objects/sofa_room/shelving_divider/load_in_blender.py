@@ -244,11 +244,6 @@ def load(folder):
             trajectory = json.loads((folder / layout['trajectory']).read_text())
             joint_values = (trajectory.get('frames') or [{}])[0]
         add(folder / 'environment.urdf', layout['name'], identity, joint_values)
-        # Keep the shell complete but leave a clear top view in the viewport.
-        for collection in (visuals, solid, wireframe):
-            for obj in collection.objects:
-                if obj.name.startswith('ceiling'):
-                    obj.hide_set(True)
         for obj in layout['objects']:
             add(folder / obj['urdf'], obj['id'], obj['spawn'], {})
     else:

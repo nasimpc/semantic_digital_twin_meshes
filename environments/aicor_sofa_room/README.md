@@ -13,8 +13,8 @@ Three pairs of tall windows line the opposite wall.
 
 Copy this whole folder with its [notices](NOTICE.md). Start with an empty
 scene, open [load_in_blender.py](load_in_blender.py) in the Text Editor
-and select **Run Script**. Switch to **Material Preview**. The loader
-hides the visual and collision ceiling in the viewport for a clear top view.
+and select **Run Script**. Switch to **Material Preview**. The room has an
+open top for direct inspection of its interior.
 
 - Select a root empty such as `small_sofa_3` in the Outliner and press
   `G` to move it. Each of the 12 loose objects moves independently.

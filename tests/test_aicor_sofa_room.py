@@ -2,6 +2,7 @@
 import json
 import math
 import re
+import struct
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -27,9 +28,13 @@ class SofaRoomTests(unittest.TestCase):
         width, depth, thickness = vector(floor.find('geometry/box'), 'size')
         self.assertEqual((width, depth), (8, 4.95))
         self.assertEqual(vector(floor.find('origin'), 'xyz'), (4, 2.475, -thickness/2))
-        ceiling = self.robot.find("link/collision[@name='ceiling']")
-        self.assertAlmostEqual(vector(ceiling.find('origin'), 'xyz')[2] -
-                               vector(ceiling.find('geometry/box'), 'size')[2]/2, 3)
+        self.assertIsNone(self.robot.find("link/collision[@name='ceiling']"))
+        room = (ROOM / 'assets/room.glb').read_bytes()
+        json_length, chunk_type = struct.unpack_from('<I4s', room, 12)
+        self.assertEqual(chunk_type, b'JSON')
+        gltf = json.loads(room[20:20 + json_length])
+        for node in gltf['nodes'] + gltf['meshes']:
+            self.assertFalse(node.get('name', '').startswith('ceiling'))
         fixed = {joint.find('child').get('link'): vector(joint.find('origin'), 'xyz')
                  for joint in self.robot.findall("joint[@type='fixed']")}
         doors = [pose for name, pose in fixed.items() if name.startswith('door_')]

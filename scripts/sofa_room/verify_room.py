@@ -151,6 +151,7 @@ def verify(folder):
     visuals = set(bpy.data.collections['Visual Meshes'].objects)
     collisions = set(solid_layer.collection.objects)
     wireframes = {obj.data: obj for obj in wireframe_layer.collection.objects}
+    assert all(not obj.name.startswith('ceiling') for obj in visuals | collisions | set(wireframes.values()))
     assert len(collisions) == len(wireframes) == len(wireframe_layer.collection.objects)
     overlays = [(obj, wireframes[obj.data]) for obj in collisions]
     for solid, wireframe in overlays:
@@ -159,13 +160,13 @@ def verify(folder):
     visual_layer.hide_viewport = True
     view_layer.update()
     assert all(not obj.visible_get() for obj in visuals | set(wireframes.values()))
-    assert all(obj.visible_get() == (not obj.name.startswith('ceiling')) for obj in collisions)
+    assert all(obj.visible_get() for obj in collisions)
     visual_layer.hide_viewport = False
     solid_layer.hide_viewport = True
     wireframe_layer.hide_viewport = False
     view_layer.update()
     assert all(not obj.visible_get() for obj in collisions)
-    assert all(obj.visible_get() == (not obj.name.startswith('ceiling')) for obj in wireframes.values())
+    assert all(obj.visible_get() for obj in wireframes.values())
     solid_layer.hide_viewport = False
     view_layer.update()
     print('Independent solid and wireframe collision visibility verified', flush=True)
