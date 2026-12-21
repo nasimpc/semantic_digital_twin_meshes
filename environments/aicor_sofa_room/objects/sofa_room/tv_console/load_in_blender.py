@@ -1,4 +1,4 @@
-"""Run in Blender's Text Editor in an empty scene. Select a joint empty to set its travel."""
+"""Run in Blender's Text Editor in an empty scene. Use the Sofa Room sidebar to set joint poses."""
 import json
 import xml.etree.ElementTree as ET
 from math import pi
@@ -9,12 +9,124 @@ import bpy
 from mathutils import Matrix, Quaternion
 
 
+POSE_PRESETS = (
+    ('INITIAL', 'Initial', 'Restore the recorded initial joint positions'),
+    ('CLOSED', 'Closed', 'Move to the lower joint limits'),
+    ('HALF_OPEN', 'Half-open', 'Move halfway between the joint limits'),
+    ('OPEN', 'Open', 'Move to the upper joint limits'),
+)
+PRESET_FRACTIONS = {'INITIAL': None, 'CLOSED': 0., 'HALF_OPEN': .5, 'OPEN': 1.}
+ALL_TARGET = (('ALL', 'All', 'Move all storage joints'),)
+POSE_SESSIONS = 'aicor_sofa_room_pose_sessions'
+
+
+def pose_session(scene):
+    return bpy.app.driver_namespace.get(POSE_SESSIONS, {}).get(scene.as_pointer(), ({}, ALL_TARGET))
+
+
+def target_items(self, context):
+    if context is None or context.scene is None:
+        return ALL_TARGET
+    return pose_session(context.scene)[1]
+
+
+def pose_targets(scene, target):
+    controls, _ = pose_session(scene)
+    names = controls if target == 'ALL' else (target,)
+    targets = []
+    for name in names:
+        frame = scene.objects.get(name)
+        if name in controls and frame is not None and 'Open' in frame:
+            targets.append((frame, controls[name]))
+    return targets
+
+
+def apply_pose(context, targets, fraction):
+    for frame, initial in targets:
+        frame['Open'] = initial if fraction is None else fraction
+        frame.update_tag()
+    context.view_layer.update()
+
+
+def get_opening(manager):
+    targets = pose_targets(bpy.context.scene, manager.aicor_sofa_room_pose_target)
+    return sum(frame['Open'] for frame, _ in targets) / len(targets) if targets else 0.
+
+
+def set_opening(manager, fraction):
+    context = bpy.context
+    targets = pose_targets(context.scene, manager.aicor_sofa_room_pose_target)
+    apply_pose(context, targets, fraction)
+
+
+class AICORSOFA_OT_set_pose_preset(bpy.types.Operator):
+    bl_idname = 'aicor_sofa_room.set_pose_preset'
+    bl_label = 'Set Sofa Room Pose'
+    bl_options = {'UNDO'}
+
+    preset: bpy.props.EnumProperty(items=POSE_PRESETS)
+
+    @classmethod
+    def poll(cls, context):
+        return bool(pose_targets(context.scene, 'ALL'))
+
+    def execute(self, context):
+        targets = pose_targets(context.scene, context.window_manager.aicor_sofa_room_pose_target)
+        if not targets:
+            self.report({'WARNING'}, 'The selected joint is unavailable')
+            return {'CANCELLED'}
+        apply_pose(context, targets, PRESET_FRACTIONS[self.preset])
+        return {'FINISHED'}
+
+
+class AICORSOFA_PT_pose_presets(bpy.types.Panel):
+    bl_label = 'Pose Presets'
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'Sofa Room'
+
+    @classmethod
+    def poll(cls, context):
+        return bool(pose_targets(context.scene, 'ALL'))
+
+    def draw(self, context):
+        manager = context.window_manager
+        self.layout.prop(manager, 'aicor_sofa_room_pose_target')
+        targets = pose_targets(context.scene, manager.aicor_sofa_room_pose_target)
+        controls = self.layout.column(align=True)
+        controls.enabled = bool(targets)
+        fractions = {frame['Open'] for frame, _ in targets}
+        label = 'Opening (mixed)' if len(fractions) > 1 else 'Opening'
+        controls.prop(manager, 'aicor_sofa_room_opening', text=label, slider=True)
+        for preset, label, _ in POSE_PRESETS:
+            controls.operator(AICORSOFA_OT_set_pose_preset.bl_idname, text=label).preset = preset
+
+
+def register_pose_controls(scene, controls):
+    # Keep enum strings alive for Blender and bind the controls to the loaded scene.
+    items = ALL_TARGET + tuple((name, name.removesuffix('_joint').replace('_', ' ').title(), name)
+                               for name in controls)
+    bpy.app.driver_namespace.setdefault(POSE_SESSIONS, {})[scene.as_pointer()] = (controls, items)
+    if not hasattr(bpy.types.WindowManager, 'aicor_sofa_room_pose_target'):
+        bpy.types.WindowManager.aicor_sofa_room_pose_target = bpy.props.EnumProperty(
+            name='Target', items=target_items, options={'SKIP_SAVE'},
+        )
+        bpy.types.WindowManager.aicor_sofa_room_opening = bpy.props.FloatProperty(
+            name='Opening', min=0., max=1., subtype='FACTOR',
+            get=get_opening, set=set_opening, options={'SKIP_SAVE'},
+        )
+        bpy.utils.register_class(AICORSOFA_OT_set_pose_preset)
+        bpy.utils.register_class(AICORSOFA_PT_pose_presets)
+    bpy.context.window_manager.aicor_sofa_room_pose_target = 'ALL'
+
+
 def vector(element, key):
     return tuple(map(float, element.get(key).split()))
 
 
 def load(folder):
     scene = bpy.context.scene
+    controls = {}
     visuals = bpy.data.collections.new('Visual Meshes')
     collisions = bpy.data.collections.new('URDF Collisions')
     for collection in (visuals, collisions):
@@ -29,7 +141,7 @@ def load(folder):
         obj.empty_display_size = .08
         return obj
 
-    def add(path, name, pose):
+    def add(path, name, pose, joint_values):
         root = empty(name)
         root.location = pose[:3]
         root.rotation_mode = 'QUATERNION'
@@ -47,11 +159,18 @@ def load(folder):
                 continue
             axis = vector(joint.find('axis'), 'xyz')
             i = next(i for i, a in enumerate(axis) if a)
-            frame['Open'] = 0.0
+            limit = joint.find('limit')
+            lower = float(limit.get('lower', '0'))
+            upper = float(limit.get('upper'))
+            initial = joint_values.get(joint.get('name'), lower)
+            fraction = (initial - lower) / (upper - lower) if upper > lower else 0.
+            frame['Open'] = fraction
+            controls[frame.name] = fraction
             frame.id_properties_ui('Open').update(min=0., max=1., description='Fraction of travel')
             slide = joint.get('type') == 'prismatic'
-            base = frame.location[i] if slide else 0
-            travel = axis[i]*float(joint.find('limit').get('upper'))
+            base = frame.location[i] if slide else frame.rotation_euler[i]
+            base += axis[i]*lower
+            travel = axis[i]*(upper - lower)
             driver = frame.driver_add('location' if slide else 'rotation_euler', i).driver
             var = driver.variables.new()
             var.name = 'fraction'
@@ -100,15 +219,21 @@ def load(folder):
     identity = [0, 0, 0, 0, 0, 0, 1]
     if (folder / 'scene.json').exists():
         layout = json.loads((folder / 'scene.json').read_text())
-        add(folder / 'environment.urdf', layout['name'], identity)
+        joint_values = {}
+        if layout.get('trajectory'):
+            trajectory = json.loads((folder / layout['trajectory']).read_text())
+            joint_values = (trajectory.get('frames') or [{}])[0]
+        add(folder / 'environment.urdf', layout['name'], identity, joint_values)
         # Keep the shell complete but leave a clear top view in the viewport.
         for obj in visuals.objects:
             if obj.name.startswith('ceiling'):
                 obj.hide_set(True)
         for obj in layout['objects']:
-            add(folder / obj['urdf'], obj['id'], obj['spawn'])
+            add(folder / obj['urdf'], obj['id'], obj['spawn'], {})
     else:
-        add(folder / 'model.urdf', folder.name, identity)
+        add(folder / 'model.urdf', folder.name, identity, {})
+    if controls:
+        register_pose_controls(scene, controls)
 
 
 if __name__ == '__main__':

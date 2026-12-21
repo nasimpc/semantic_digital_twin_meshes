@@ -18,10 +18,15 @@ hides the ceiling in the viewport for a clear top view.
 
 - Select a root empty such as `small_sofa_3` in the Outliner and press
   `G` to move it. Each of the 12 loose objects moves independently.
+- In the 3D Viewport, press `N` and open **Sofa Room → Pose Presets**.
+  Select **All** or an individual joint, then choose **Initial**, **Closed**,
+  **Half-open** or **Open**. Use the **Opening** slider for intermediate poses.
+  When joints have different openings, the slider shows their average.
+  The panel is available during the Blender session that ran the loader.
 - Select a `*_joint` empty and adjust **Object Properties → Custom
-  Properties → Open** from 0 to 1. Every joint starts closed. The 11
-  divider doors and two console flaps swing 90°. The three console
-  drawers travel 320 mm.
+  Properties → Open** from 0 to 1 to control it directly, including in a
+  saved Blender file. Every joint starts closed. The 11 divider doors and
+  two console flaps swing 90°. The three console drawers travel 320 mm.
 - Show **URDF Collisions** in the Outliner to inspect the wireframes.
   Visual meshes and collision shapes follow the same controls.
 

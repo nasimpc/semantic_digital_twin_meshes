@@ -101,6 +101,38 @@ def verify_joints(robot, controls, collisions, screen):
         print(control.name, 'clear through full travel', flush=True)
 
 
+def verify_pose_presets(robot, controls):
+    manager = bpy.context.window_manager
+    initial = {control: control.matrix_local.copy() for control in controls}
+    manager.aicor_sofa_room_pose_target = 'ALL'
+    for preset, fraction in (('OPEN', 1.), ('HALF_OPEN', .5), ('CLOSED', 0.), ('INITIAL', 0.)):
+        assert bpy.ops.aicor_sofa_room.set_pose_preset(preset=preset) == {'FINISHED'}
+        for control in controls:
+            assert control['Open'] == fraction, control.name
+            joint = robot.find(f"joint[@name='{control.name}']")
+            axis = Vector(tuple(map(float, joint.find('axis').get('xyz').split())))
+            amount = fraction * float(joint.find('limit').get('upper'))
+            motion = (Matrix.Translation(axis * amount) if joint.get('type') == 'prismatic'
+                      else Matrix.Rotation(amount, 4, axis))
+            error = control.matrix_local - (initial[control] @ motion)
+            assert max(row.length for row in error) < 1e-5, (control.name, preset)
+        assert manager.aicor_sofa_room_opening == fraction
+
+    manager.aicor_sofa_room_opening = .25
+    assert all(control['Open'] == .25 for control in controls)
+    selected = controls[0]
+    manager.aicor_sofa_room_pose_target = selected.name
+    assert bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN') == {'FINISHED'}
+    assert selected['Open'] == 1.
+    manager.aicor_sofa_room_opening = .75
+    assert selected['Open'] == .75
+    assert all(control['Open'] == .25 for control in controls if control != selected)
+    manager.aicor_sofa_room_pose_target = 'ALL'
+    assert bpy.ops.aicor_sofa_room.set_pose_preset(preset='INITIAL') == {'FINISHED'}
+    assert all(control['Open'] == 0. for control in controls)
+    print('All and individual pose presets and opening slider verified', flush=True)
+
+
 def verify(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     layout = json.loads((folder / 'scene.json').read_text())
@@ -119,7 +151,9 @@ def verify(folder):
     fixed = [bpy.data.objects['place_' + name] for name in ('shelving_divider', 'tv_console', 'tv_screen')]
     verify_placements(items + fixed, collisions)
     verify_mobility(items, visuals, collisions)
-    verify_joints(ET.parse(folder / layout['models'][0]['urdf']), controls, collisions, fixed[-1])
+    robot = ET.parse(folder / layout['models'][0]['urdf'])
+    verify_pose_presets(robot, controls)
+    verify_joints(robot, controls, collisions, fixed[-1])
 
 
 with tempfile.TemporaryDirectory() as temp:
