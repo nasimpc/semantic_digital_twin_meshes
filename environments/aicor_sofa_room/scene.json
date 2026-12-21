@@ -11,7 +11,7 @@
       "urdf": "environment.urdf",
       "prefix": "",
       "robot": false,
-      "links": 26,
+      "links": 24,
       "movableJoints": [
         "shelving_divider_window_joint",
         "shelving_divider_lower_left_joint",

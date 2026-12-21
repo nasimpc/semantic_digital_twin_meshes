@@ -23,7 +23,7 @@ class SofaRoomTests(unittest.TestCase):
         self.model, = self.scene['models']
         self.robot = ET.parse(ROOM / self.model['urdf'])
 
-    def test_room_envelope_and_opposing_door_and_window_walls(self):
+    def test_room_envelope_with_open_side_and_window_wall(self):
         floor = self.robot.find("link/collision[@name='floor']")
         width, depth, thickness = vector(floor.find('geometry/box'), 'size')
         self.assertEqual((width, depth), (8, 4.95))
@@ -35,14 +35,15 @@ class SofaRoomTests(unittest.TestCase):
         gltf = json.loads(room[20:20 + json_length])
         for node in gltf['nodes'] + gltf['meshes']:
             self.assertFalse(node.get('name', '').startswith('ceiling'))
+        for node in gltf['nodes']:
+            self.assertGreaterEqual(node['translation'][1], depth/2 - 1e-5, node['name'])
         fixed = {joint.find('child').get('link'): vector(joint.find('origin'), 'xyz')
                  for joint in self.robot.findall("joint[@type='fixed']")}
-        doors = [pose for name, pose in fixed.items() if name.startswith('door_')]
+        self.assertFalse(any(link.get('name').startswith('door_') for link in self.robot.findall('link')))
+        self.assertFalse(any(name.startswith('door_') for name in fixed))
+        self.assertFalse((ROOM / 'assets/door.glb').exists())
+        self.assertEqual(self.model['links'], len(self.robot.findall('link')))
         windows = [pose for name, pose in fixed.items() if name.startswith('window_')]
-        self.assertEqual(len(doors), 2)
-        self.assertTrue(all(y == z == 0 for x, y, z in doors))
-        self.assertLess(min(x for x, _, _ in doors), 2.5)
-        self.assertGreater(max(x for x, _, _ in doors), 5.5)
         self.assertEqual(len(windows), 3)
         self.assertTrue(all(y == depth for x, y, z in windows))
         self.assertEqual(fixed['wall_screen'][0], 0)
@@ -52,8 +53,12 @@ class SofaRoomTests(unittest.TestCase):
         width, depth, _ = vector(shell.find("collision[@name='floor']/geometry/box"), 'size')
         walls = [shape for shape in shell.findall('collision') if shape.get('name').startswith('end_wall')]
         piers = [shape for shape in shell.findall('collision') if shape.get('name').startswith('pier')]
+        self.assertEqual(len(walls), 2)
+        self.assertEqual(len(piers), 4)
         self.assertEqual({vector(w.find('origin'), 'xyz')[0] for w in walls}, {-.05, width+.05})
-        self.assertEqual({vector(p.find('origin'), 'xyz')[1] for p in piers}, {-.05, depth+.05})
+        self.assertEqual({vector(p.find('origin'), 'xyz')[1] for p in piers}, {depth+.05})
+        for shape in shell.findall('collision'):
+            self.assertGreaterEqual(vector(shape.find('origin'), 'xyz')[1], depth/2, shape.get('name'))
         for wall in walls:
             self.assertEqual(vector(wall.find('geometry/box'), 'size'), (.1, depth, 3))
         for pier in piers:
@@ -81,7 +86,7 @@ class SofaRoomTests(unittest.TestCase):
             poses.setdefault(kind, []).append((x, y, yaw))
 
         (large_x, large_y, facing), = poses['large_sofa']
-        self.assertEqual(facing, 0)  # local front -Y, toward the door wall
+        self.assertEqual(facing, 0)  # local front -Y, toward the open side
         self.assertGreater(large_y, 3.75)
         stools = poses['wooden_stool']
         self.assertEqual(len(stools), 4)

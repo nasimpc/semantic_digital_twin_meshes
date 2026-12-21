@@ -1,9 +1,9 @@
 # AICOR sofa room provenance
 
 The room envelope follows measurements supplied for this project. The
-placements, doors, windows, screens and finishes are estimates based on
+placements, windows, screens and finishes are estimates based on
 private AICOR reference views. The textures are procedural. The previews
-show the assembled models rendered in Blender. No reference photographs
+show the original enclosed layout rendered in Blender. No reference photographs
 are included.
 
 The environment and the seven furniture models each record `NOASSERTION`

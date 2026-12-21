@@ -4,7 +4,7 @@
 
 The **8 × 4.95 × 3 m** room has two seating areas. The shelving divider
 faces the sofas on one side and provides a blue bench facing the TV console
-on the other. The aisle along the two closed doors connects both areas.
+on the other. The aisle along the open side connects both areas.
 Three pairs of tall windows line the opposite wall.
 
 ![Blue bench opposite the TV console and the freestanding television](renders/bench.png)
@@ -14,7 +14,8 @@ Three pairs of tall windows line the opposite wall.
 Copy this whole folder with its [notices](NOTICE.md). Start with an empty
 scene, open [load_in_blender.py](load_in_blender.py) in the Text Editor
 and select **Run Script**. Switch to **Material Preview**. The room has an
-open top for direct inspection of its interior.
+open top and an open side opposite the windows for direct inspection of
+its interior.
 
 - Select a root empty such as `small_sofa_3` in the Outliner and press
   `G` to move it. Each of the 12 loose objects moves independently.
@@ -39,14 +40,14 @@ Use [scene.json](scene.json) as the entry point. Load
 [environment.urdf](environment.urdf) at the origin with a fixed base.
 It contains the room, both screens, the shelving divider and the TV
 console. The television stands on two feet fixed to the console top.
-The doors and windows are fixed.
+The windows are fixed.
 
 Load each `objects` entry as a separate rigid body using its `urdf`,
 `id` as a unique prefix and `spawn` as the initial pose. Entries can
 share one URDF. Each pose contains XYZ in metres followed by an XYZW
 quaternion. Z points up. X runs from the wall screen to the TV console
-and Y from the doors to the windows. The origin is at floor level in
-the corner between the wall screen and door walls.
+and Y from the open side to the windows. The origin is at floor level
+at the open end of the wall holding the wall screen.
 
 [trajectory.json](trajectory.json) records one initial frame. Each
 `semantics` file describes surfaces, handles or storage in the named

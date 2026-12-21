@@ -12,7 +12,6 @@ from model import clear, numbers, origin
 # Clear interior dimensions in metres.
 WIDTH, DEPTH, HEIGHT = 8, 4.95, 3
 WALL_THICKNESS = .10
-DOOR_WIDTH, DOOR_HEIGHT = .90, 2.10
 WINDOW_WIDTH = 2
 
 
@@ -45,13 +44,12 @@ def box(name, material, center, size, bevel=.002, link=None):
     bm.free()
     mesh.update()
     mesh.materials.append(bpy.data.materials[material])
-    if material in ('carpet', 'oak'):
+    if material == 'carpet':
         uv = mesh.uv_layers.new()
-        # Dots repeat every 65 mm. The oak grain runs vertically on the doors.
-        axes, scale = ((0, 1), .52) if material == 'carpet' else ((0, 2), 1)
+        # Dots repeat every 65 mm.
         for loop in mesh.loops:
             p = mesh.vertices[loop.vertex_index].co
-            uv.data[loop.index].uv = tuple((p[i]+center[i])/scale for i in axes)
+            uv.data[loop.index].uv = tuple((p[i]+center[i])/.52 for i in (0, 1))
     part = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(part)
     part.location = center
@@ -74,7 +72,7 @@ def collision(link, name, center, size):
     ET.SubElement(ET.SubElement(shape, 'geometry'), 'box', size=numbers(size))
 
 
-def shell(link, doors, windows):
+def shell(link, windows):
     y, x = np.indices((512, 512))
     pile = np.random.default_rng(42).normal(1., .07, x.shape)
     pile[np.hypot(x % 64 - 32, y % 64 - 32) < 2] = 2.4
@@ -88,41 +86,11 @@ def shell(link, doors, windows):
         box('end_wall', 'paint', (side-half_wall*sign, DEPTH/2, HEIGHT/2),
             (WALL_THICKNESS, DEPTH, HEIGHT), 0, link)
         box('skirting', 'trim', (side+.007*sign, DEPTH/2, .045), (.014, DEPTH, .09), link=link)
-    for centers, radius, wall_y in ((doors, DOOR_WIDTH/2, -half_wall),
-                                   (windows, WINDOW_WIDTH/2, DEPTH+half_wall)):
-        for start, end in zip([0] + [x+radius for x in centers], [x-radius for x in centers] + [WIDTH]):
-            x = (start+end)/2
-            box('pier', 'paint', (x, wall_y, HEIGHT/2), (end-start, WALL_THICKNESS, HEIGHT), 0, link)
-            if centers == doors:
-                box('skirting', 'trim', (x, .007, .045), (end-start, .014, .09), link=link)
-    for x in doors:
-        box('lintel', 'paint', (x, -half_wall, (HEIGHT+DOOR_HEIGHT)/2),
-            (DOOR_WIDTH, WALL_THICKNESS, HEIGHT-DOOR_HEIGHT), 0, link)
-    box('service_wall', 'paint', (3.45, .09, HEIGHT/2), (1.35, .18, HEIGHT), .002, link)
-    box('skirting', 'trim', (3.45, .187, .045), (1.35, .014, .09), link=link)
-    for x in (.47, 1.15, 2, 3.45, 4.93, 5.96, 6.72, 7.54):
-        depth = .18 if x == 3.45 else 0
-        box('air_return', 'paint', (x, depth+.006, 2.54), (.50, .012, .13))
-        for z in (2.505, 2.54, 2.575):
-            box('vent', 'trim', (x, depth+.013, z), (.474, .002, .013))
-
-
-def door(link):
-    y, x = np.indices((512, 512))
-    grain = x + 2.5*np.sin(y*np.pi/256 + x/20) + np.sin(y*np.pi/128 + x/13)
-    finish('oak', 'c28d55', texture=1 + .03*np.sin(grain*2) + .022*np.cos(grain*.6))
-    finish('steel', 'c2c2bf', .3, .7)
-    finish('frosted', '777269', .39)
-    box('jamb', 'steel', (0, -WALL_THICKNESS/2, DOOR_HEIGHT/2),
-        (DOOR_WIDTH, WALL_THICKNESS, DOOR_HEIGHT), link=link)
-    box('door_leaf', 'oak', (0, .006, 1.04), (.864, .012, 2.08))
-    box('vision_panel_rim', 'steel', (-.16, .014, 1.10), (.204, .004, 1.50))
-    box('vision_panel', 'frosted', (-.16, .017, 1.10), (.18, .004, 1.476))
-    for z in (.98, 1.06):
-        box('escutcheon', 'steel', (-.38, .021, z), (.05, .02, .05), .01)
-    box('lever_base', 'steel', (-.38, .047, 1.06), (.02, .05, .02))
-    box('lever', 'steel', (-.318, .077, 1.06), (.145, .02, .02), .008)
-    collision(link, 'handle', (-.318, .05, 1.06), (.145, .08, .03))
+    radius = WINDOW_WIDTH/2
+    for start, end in zip([0] + [x+radius for x in windows], [x-radius for x in windows] + [WIDTH]):
+        x = (start+end)/2
+        box('pier', 'paint', (x, DEPTH+half_wall, HEIGHT/2),
+            (end-start, WALL_THICKNESS, HEIGHT), 0, link)
 
 
 def window(link):

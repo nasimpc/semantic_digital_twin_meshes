@@ -12,7 +12,6 @@ from model import OBJECTS, ROOT, dump, numbers
 
 
 ROOM = ROOT / 'environments' / 'aicor_sofa_room'
-DOORS = (2.15, 6.15)
 WINDOWS = (1.25, 3.9, 6.6)
 # Floor centres and yaw. Local furniture fronts face -Y.
 FREE = {
@@ -64,21 +63,20 @@ def anchor(robot, child, xyz, yaw=0, parent='room'):
 
 def build():
     (ROOM / 'assets').mkdir(parents=True, exist_ok=True)
+    (ROOM / 'assets' / 'door.glb').unlink(missing_ok=True)
     (ROOM / '_repository').mkdir(exist_ok=True)
     for filename in ('NOTICE.md', 'LICENSE.txt'):
         shutil.copyfile(ROOT / filename, ROOM / '_repository' / filename)
     robot = ET.Element('robot', name=ROOM.name)
     shell = ET.SubElement(robot, 'link', name='room')
-    fixtures.export(ROOM, shell, 'room', fixtures.shell, DOORS, WINDOWS)
-    for name, builder, centers, y in (('door', fixtures.door, DOORS, 0),
-                                      ('window', fixtures.window, WINDOWS, fixtures.DEPTH)):
-        template = ET.Element('link')
-        fixtures.export(ROOM, template, name, builder)
-        for i, x in enumerate(centers, 1):
-            link = deepcopy(template)
-            link.set('name', f'{name}_{i}')
-            robot.append(link)
-            anchor(robot, link.get('name'), (x, y, 0))
+    fixtures.export(ROOM, shell, 'room', fixtures.shell, WINDOWS)
+    template = ET.Element('link')
+    fixtures.export(ROOM, template, 'window', fixtures.window)
+    for i, x in enumerate(WINDOWS, 1):
+        link = deepcopy(template)
+        link.set('name', f'window_{i}')
+        robot.append(link)
+        anchor(robot, link.get('name'), (x, fixtures.DEPTH, 0))
     wall = ET.SubElement(robot, 'link', name='wall_screen')
     fixtures.export(ROOM, wall, 'wall_screen', fixtures.wall_screen)
     anchor(robot, 'wall_screen', (0, 2.95, 1.27), pi/2)
