@@ -93,6 +93,34 @@ have much lower contrast. The open top and absent door-side wall are intentional
 Use these captures as the baseline for visual changes. The older enclosed
 previews show a different layout.
 
+### Large sofa review at `4fae062`
+
+Replayed the six sofa views through a standalone room copy in Blender
+3.6.23. The 1600 × 1200 Filmic pairs used the baseline camera and lights.
+The detail references are crops of wider photographs, so stitch spacing,
+grain depth and blade finish are estimates.
+
+| View | Difference from the baseline |
+| --- | --- |
+| Front and right angle | Softened seat edges, localised folds on all three seats and diagonal pulls near the arm ends replace the flat panels. |
+| Rear | The lower back edges now dip slightly between joins. Light remains visible below the raised sofa. |
+| Seam at 22.3 cm | Compression tapers toward the first join. Two stitch lines and the rounded edges flank the dark gap. |
+| Arm at 26.3 cm | The grain follows the rolled edge. The cord turns the front corner and follows the crown. |
+| Support at 24.8 cm | The bevel catches a narrower highlight. The blade reflects the floor above a lighter, square-edged glide. |
+
+The second pass at 960 × 720 kept the lights fixed. From the left, the
+seat folds catch more light. Looking back over the first join at 22.4 cm
+and across the arm at 26.6 cm shows the stitch lines following the raised
+edges. From the other side of the blade at 23.9 cm the bright reflection
+shifts to the opposite edge. All 11,163 rays on a 61 × 61 grid per seat
+landed within 2.38 mm of the semantic contact height.
+
+The first textured trial showed repeated patches on the side panels.
+Reducing the broad roughness variation and allowing local stretch made
+them less conspicuous. The fixed lighting still gives a cooler, weaker
+highlight than the daylight photographs. The front joins and individual
+folds remain more regular than those on the used sofa.
+
 ## Rebuild the sofas
 
 Run from the repository root. The large sofa build and previews have been
