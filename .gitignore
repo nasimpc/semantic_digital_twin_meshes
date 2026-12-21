@@ -11,3 +11,6 @@ __pycache__/
 
 # Local AICOR reference photographs
 /heic_images/
+
+# Local Cycles captures and private reference comparisons
+/.sofa-room-review/

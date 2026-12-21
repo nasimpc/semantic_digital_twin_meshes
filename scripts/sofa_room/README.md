@@ -31,6 +31,67 @@ room using world-axis bounding boxes for each collider. Door and flap
 samples are 1° apart and drawer samples are 10 mm apart. Internal
 clearances within each storage unit belong to its standalone checks.
 
+## Compare the open room with the private references
+
+Start a pair **before** editing any visuals. Run from the repository root.
+The capture script copies only `environments/aicor_sofa_room/` to a temporary
+directory and runs that copy's published loader. Neither capture needs the
+photo library. Leave the portable models and their public previews untouched.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/review.py -- before
+```
+
+Only the offline comparison step needs the original files in `heic_images/`
+and Python with Pillow and pillow-heif. For example, run
+
+```sh
+uv run --no-project --with pillow-heif python scripts/sofa_room/compare.py
+```
+
+Open `.sofa-room-review/full/index.html` locally. Click each image for native
+pixels and scroll the panels independently. Each view names its closest photo
+and explains framing differences. The three details use wider photos because
+there are no matching macro shots. Keep both ignored directories private,
+including decoded images, captures, comparison sheets and archived pairs.
+
+After updating the delivered assets, render the second half and refresh the sheet.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/review.py -- after
+uv run --no-project --with pillow-heif python scripts/sofa_room/compare.py
+```
+
+`after` replays `full/before/settings.json` with the same Blender version.
+It preserves the camera positions and targets in metres, focal lengths,
+shift, clipping, resolution, area lights, world colour, exposure, view transform,
+sample count and seed. Both runs use a 36 mm sensor, no contrast look, gamma 1
+and Cycles denoising. The rear camera clips past the window wall so the sofa
+can stay in place. Each detail checks the centre ray against the loaded sofa.
+
+Move the entire `full/` directory to a private archive inside
+`.sofa-room-review/` before starting another pair. For a quick separate
+pair, append `--draft` to each command. Run the same two-stage smoke test
+without photos using `python3 -m unittest discover -s tests -p test_sofa_room_review.py`.
+Set `BLENDER` to the executable if it is outside your PATH.
+
+### Open-room baseline at `2ddee43`
+
+Blender 3.6.23 with Filmic was exercised for all ten views at 1600 × 1200
+(rotated for portraits) and for the 320 × 240 draft replay. Newer Blender
+versions and AgX are untested. Where AgX is available, append
+`--transform AgX` to `before` to start a separate pair.
+
+At native resolution the large sofa has three distinct cushions, but the
+joins are unusually straight, with little of the photographed compression,
+grain or variation in highlights. The rear gap is regular across all three
+backs. At 22.1 cm the seam lacks folds. At 26.1 cm the arm edge looks smooth
+and its piping is hard to distinguish. At 24.8 cm the metal support has a
+muted reflection. The window panels obscure the exterior and the carpet dots have much
+lower contrast. The open top and absent door-side wall are intentional.
+Use these captures as the baseline for visual changes. The older enclosed
+previews show a different layout.
+
 ## Rebuild the sofas
 
 Run from the repository root in Blender 5.3. The build replaces the GLB,
