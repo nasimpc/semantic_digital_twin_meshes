@@ -105,6 +105,7 @@ def verify_joints(robot, controls, collisions, screen):
     # Test each moving link against the rest of the room. Clearances within
     # a storage unit are checked separately on its standalone model.
     initial = {c: c.matrix_local.copy() for c in controls}
+    screen_pose = screen.matrix_world.copy()
     boxes = {p: bounds([p]) for p in collisions}
     for control in controls:
         assert control['Open'] == 0, control.name
@@ -112,6 +113,9 @@ def verify_joints(robot, controls, collisions, screen):
         obstacles = {p: box for p, box in boxes.items() if p not in own}
         moving = set(control.children_recursive) & collisions
         closed = {p: p.matrix_world.copy() for p in control.children_recursive}
+        stays = [p for p in closed if 'stay_outlet' in p]
+        if control.name.endswith('_flap_joint'):
+            assert len(stays) == 2, control.name
         start = control.matrix_world.inverted()
         joint = robot.find(f"joint[@name='{control.name}']")
         axis = Vector(tuple(map(float, joint.find('axis').get('xyz').split())))
@@ -132,9 +136,21 @@ def verify_joints(robot, controls, collisions, screen):
                     assert other.matrix_local == initial[other], (control.name, other.name)
             for part in moving:
                 check_clear(part, bounds([part]), obstacles)
+            assert screen.matrix_world == screen_pose, (control.name, fraction)
+            transform = control.matrix_world @ start
+            # The door eye follows the flap while wire pays out from
+            # the fixed spring cassette. Check both ends in world space.
+            for stay in stays:
+                tip = max(v.co.y for v in stay.data.vertices)
+                end = stay.matrix_world @ Vector((0, tip, 0))
+                outlet = control.parent.matrix_world @ Vector(stay['stay_outlet'])
+                eye = transform @ closed[stay].translation
+                assert (end-outlet).length < 1e-5, (stay.name, fraction, end, outlet)
+                assert (stay.matrix_world.translation-eye).length < 1e-5, (stay.name, fraction)
             if step == steps:
-                transform = control.matrix_world @ start
                 for part, pose in closed.items():
+                    if part in stays:
+                        continue
                     error = part.matrix_world - (transform @ pose)
                     assert max(row.length for row in error) < 1e-5, (control.name, part.name)
         control['Open'] = 0.

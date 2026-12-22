@@ -178,6 +178,15 @@ def load(folder):
                 matrix = Matrix.Rotation(-pi/2, 4, 'X') @ obj.matrix_world
                 obj.parent = parent
                 obj.matrix_local = matrix
+                if 'stay_outlet' in obj:
+                    # Each flap stay pays out from a fixed cassette. Its
+                    # origin and local +Y tip are the two attachment points.
+                    outlet = empty('Stay outlet', parent.parent)
+                    outlet.location = obj['stay_outlet']
+                    stretch = obj.constraints.new('STRETCH_TO')
+                    stretch.target = outlet
+                    stretch.volume = 'NO_VOLUME'
+                    stretch.rest_length = obj.dimensions.y
         masters[path] = imported
 
     def add(path, name, pose, joint_values):

@@ -46,6 +46,13 @@ def preview(folder):
         raise ValueError(f'{folder.name} seat count should be {seat_count}, found {len(surfaces)}')
     for surface in surfaces:
         x0, x1, y0, y1 = surface['bounds']
+        if folder.name == 'tv_console':
+            if surface['frame'] != folder.name:
+                # The tray coordinates are local to the moving drawer.
+                # Probe those after opening, below the shelf above.
+                continue
+            x0, x1 = x0+.002, x1-.002
+            y0, y1 = y0+.002, y1-.002
         for i in range(11):
             for j in range(11):
                 point = (x0 + (x1-x0)*i/10, y0 + (y1-y0)*j/10, h+.1)
@@ -105,6 +112,20 @@ def preview(folder):
         root.rotation_euler.x = -pi/2
         root.location.z = d/2
         shot('underside', (.21, -1.32, .91), (0, h*.49, d/2), .685)
+    elif folder.name == 'tv_console':
+        bpy.context.window_manager.aicor_sofa_room_opening = 1.
+        for surface in surfaces:
+            if surface['frame'] == folder.name:
+                continue
+            frame = bpy.data.objects[surface['frame']+'_joint'].matrix_world
+            x0, x1, y0, y1 = surface['bounds']
+            for x in (x0+.002, (x0+x1)/2, x1-.002):
+                for y in (y0+.002, (y0+y1)/2, y1-.002):
+                    contact = frame @ Vector((x, y, surface['height']))
+                    start = contact + Vector((0, 0, .04))
+                    hit, pos, *_ = scene.ray_cast(depsgraph, start, (0, 0, -1))
+                    assert hit and (pos-contact).length < .001, (surface['name'], pos)
+        shot('open', (-.92, -3.4, 1.99), (0, -.16, .26), span)
 
 
 for name in sys.argv[sys.argv.index('--')+1:]:
