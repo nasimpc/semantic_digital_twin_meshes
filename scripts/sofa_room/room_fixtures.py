@@ -62,6 +62,7 @@ def box(name, material, center, size, bevel=.002, link=None):
         part.modifiers.new('Face normals', 'WEIGHTED_NORMAL')
     if link is not None:
         collision(link, name, center, size)
+    return part
 
 
 def collision(link, name, center, size):
@@ -116,25 +117,6 @@ def window(link):
             box('blind', 'slats', (x, .04, 2.433+i*.025), (.78, .01, .01))
         box('handle_base', 'silver', (sign*.064, -.023, 1.075), (.022, .044, .024))
         box('window_handle', 'silver', (sign*.064, -.05, 1.02), (.018, .02, .135), .007)
-
-
-def wall_screen(link):
-    finish('bezel', '222225', .33)
-    finish('display', '101116', .16, .23)
-    box('bracket', 'bezel', (0, -.04, .12), (.55, .08, 1.04), link=link)
-    box('wall_screen', 'bezel', (0, -.13, 0), (1.52, .10, .925), .009, link)
-    box('screen', 'display', (0, -.182, 0), (1.465, .005, .825))
-    box('camera', 'bezel', (0, -.185, .432), (.105, .02, .034))
-
-
-def tv_screen(link):
-    finish('frame', '16161a', .42)
-    finish('glass', '0b0c11', .12, .24)
-    box('television', 'frame', (0, 0, .405), (1.3, .04, .75), .006, link)
-    box('display', 'glass', (0, -.021, .409), (1.276, .003, .717))
-    for x in (-.49, .49):
-        box('foot', 'frame', (x, 0, .008), (.035, .26, .016), link=link)
-        box('post', 'frame', (x, 0, .023), (.03, .03, .014), link=link)
 
 
 def export(folder, link, name, build, *args):

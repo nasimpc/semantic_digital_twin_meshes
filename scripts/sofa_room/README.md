@@ -23,8 +23,9 @@ the repository notice and licence to `_repository/` and updates the
 bundled chair notice to point there. The scene uses the shelving
 divider's loader.
 
-`room_fixtures.py` generates the architectural meshes, screens and
-collision shapes without source photographs. The build preserves the
+`room_fixtures.py` generates the architectural meshes and collision shapes.
+The [displays](displays.md) are built by `displays.py`. Neither requires
+source photographs. The build preserves the
 hand-maintained environment README, provenance, measurements and previews.
 
 `verify_room.py` loads a temporary standalone copy, moves each loose

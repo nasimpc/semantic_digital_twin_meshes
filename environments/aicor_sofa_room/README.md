@@ -36,6 +36,16 @@ its interior.
   hide **Solid Colliders** and show **Wireframe Colliders**. Visual meshes
   and both collision views follow the same controls.
 
+## Inspect the displays
+
+In Cycles, move the viewpoint from the aisle towards the windows. The
+wall display softens reflected light more than the television. Both
+have separate cover glass and dark panels. Other viewers need glTF
+`KHR_materials_transmission` support to show the glass over the panel.
+
+[Wall camera and speaker grilles](renders/wall_display.png) ·
+[TV frame, post and foot](renders/tv_display.png)
+
 ## Load the environment
 
 Use [scene.json](scene.json) as the entry point. Load
