@@ -27,9 +27,18 @@ def preview(folder):
     print('BOUNDS', folder.name, bounds, flush=True)
     for actual, expected in zip(bounds, [(-w/2, w/2), (-d/2, d/2), (0, h)]):
         assert max(abs(a-b) for a,b in zip(actual, expected)) < .0001, (actual, expected)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    if folder.name == 'floor_lamp':
+        # The collision cylinders leave a 36 mm gap. Check the actual
+        # supports and that the gap stays open through the imported GLB.
+        for z in (1.3, 1.57, 1.82):
+            for x in (-.025, -.017, 0, .017, .025):
+                hit, point, *_ = scene.ray_cast(depsgraph, (x, -.2, z), (0, 1, 0))
+                assert hit == (abs(x) == .025), (x, z, hit)
+                if hit:
+                    assert abs(point.y+.007) < .001, (x, z, point)
     # A flat physics contact represents the shallow folds in a seat. Probe
     # the loaded GLB, including edges of each marked placement patch.
-    depsgraph = bpy.context.evaluated_depsgraph_get()
     surfaces = info['surfaces']
     seat_count = {'large_sofa': 3, 'small_sofa': 1}.get(folder.name)
     if seat_count is not None and len(surfaces) != seat_count:
@@ -80,7 +89,13 @@ def preview(folder):
 
     target = Vector((0, 0, h*.49))
     span = max(w*1.17+d*.5, h*1.46+d*.5)
-    shot('rest', target + Vector((.81, -2.5, 1.05))*scale, target, span)
+    if folder.name == 'floor_lamp':
+        scene.render.resolution_x, scene.render.resolution_y = 840, 1200
+        shot('rest', (1.1, -3.2, 1.55), target, 2.26)
+        scene.render.resolution_x, scene.render.resolution_y = 1120, 720
+        shot('underside', (.78, -1.45, 1.02), (0, 0, 1.81), .89)
+    else:
+        shot('rest', target + Vector((.81, -2.5, 1.05))*scale, target, span)
     if folder.name.endswith('_sofa'):
         shot('rear', target + Vector((-.97, 2.5, .61))*scale, target, span)
 

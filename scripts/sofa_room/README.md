@@ -162,6 +162,6 @@ normal and roughness maps. The published maps contain no lighting or photos.
 Change the fit and creases in `panels.py` and keep placement surfaces in
 `furniture.py`. Rebuild both masters and their previews for shared changes.
 
-The floor lamp uses the same loader for its boxes and cylinders. Its model
-is maintained separately. After editing the loader, refresh the standalone
-copy with `cp scripts/sofa_room/load_in_blender.py objects/sofa_room/floor_lamp/`.
+The [floor lamp](floor_lamp.md) uses the same loader for its boxes and
+cylinders. After editing the loader, refresh the standalone copy with
+`cp scripts/sofa_room/load_in_blender.py objects/sofa_room/floor_lamp/`.
