@@ -8,6 +8,11 @@ and speaker grille maps are synthesised. Both screens reflect the scene
 at render time. The seating and bench overviews show the original enclosed
 layout. No reference photographs are included.
 
+The two window close-ups are Blender renders of the open room. The
+window frames and sills use generated colour, roughness and normal maps.
+The speckle contrast was estimated from a private sill photograph. The
+glazing transmits light and reflects the surroundings at render time.
+
 The environment and the seven furniture models each record `NOASSERTION`
 in `rights.json` pending a licence designation. Keep each model's
 `NOTICE.md` and `rights.json` under `objects/sofa_room/` with the environment.
