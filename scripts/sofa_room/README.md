@@ -6,6 +6,9 @@ standalone previews before assembling the room.
 See the [shelving divider](shelving_divider.md) for the open side bays,
 cabinet finishes, preview commands and door clearance sweep.
 
+The [TV console](tv_console.md) covers the drawer runners, retracting
+door stays and the camera settings for inspecting the assembled cabinet.
+
 ## Assemble the environment
 
 From the repository root, run the following commands with the seven

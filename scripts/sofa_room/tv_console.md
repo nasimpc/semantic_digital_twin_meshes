@@ -38,6 +38,10 @@ motion of the remaining fittings, the stationary screen and the two
 collision overlays. The standalone loader test also probes the wire
 itself and the barrel from below while the door rotates.
 
+The clean room build with the revised television and divider reproduced
+the console bundle and environment URDF byte for byte. Four downward
+probes at the centres of the rubber foot pads met the top at Z 600 mm.
+
 ## Matched views
 
 The pairs start from `10531c2` and isolate the console change. The
@@ -73,6 +77,7 @@ the holes even where the high room camera loses them behind the rail.
 
 The close views use details from wider photographs. The side view of
 the extended runner and the camera below the hinge have no matching
-photographs. The preserved drawer width leaves less visible black trim
+photographs. The centre rays reached the nine details at 19.1–28.4 cm.
+The preserved drawer width leaves less visible black trim
 at the outer ends than in the reference. The wires are easiest to see
 up close and largely disappear at room scale after denoising.
