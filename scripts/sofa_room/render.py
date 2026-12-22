@@ -2,6 +2,7 @@
 import json
 import runpy
 import sys
+from math import pi
 from pathlib import Path
 
 import bpy
@@ -98,6 +99,12 @@ def preview(folder):
         shot('rest', target + Vector((.81, -2.5, 1.05))*scale, target, span)
     if folder.name.endswith('_sofa'):
         shot('rear', target + Vector((-.97, 2.5, .61))*scale, target, span)
+    elif folder.name == 'wooden_stool':
+        # Lay the stool on one side to see the open underside and glides.
+        root = bpy.data.objects[folder.name]
+        root.rotation_euler.x = -pi/2
+        root.location.z = d/2
+        shot('underside', (.21, -1.32, .91), (0, h*.49, d/2), .685)
 
 
 for name in sys.argv[sys.argv.index('--')+1:]:

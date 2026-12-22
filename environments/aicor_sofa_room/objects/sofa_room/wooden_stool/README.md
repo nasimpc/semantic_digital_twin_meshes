@@ -1,8 +1,15 @@
 # Wooden Stool
 
-![Closed or resting pose](renders/rest.png)
+![Wooden stool with oak end grain and black bands](renders/rest.png)
 
-Width × depth × height is **320 × 320 × 460 mm**. 32 cm square, 46 cm high. The hollow underside is open. Wall thickness and strap size estimated.
+Width × depth × height is **320 × 320 × 460 mm**.
+The 20 mm seat and walls surround a **278 × 278 × 440 mm** opening.
+Four brown glides support the stool. Each corner has one bent black band
+with two raised fasteners per wing. The internal rails sit in shallow
+recesses to keep the annotated opening clear. Wall thickness and fitting
+dimensions are estimates.
+
+![Stool on its side showing glides, joints and recessed rails](renders/underside.png)
 
 Load [model.urdf](model.urdf) with its local GLB files in metres, Z up.
 The origin is at the floor centre with the front toward −Y. Use a unique

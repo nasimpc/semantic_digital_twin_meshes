@@ -1,5 +1,8 @@
 # AICOR sofa room
 
+For the [wooden stool](wooden_stool.md), rebuild the oak mesh and both
+standalone previews before assembling the room.
+
 ## Assemble the environment
 
 From the repository root, run the following commands with the seven
