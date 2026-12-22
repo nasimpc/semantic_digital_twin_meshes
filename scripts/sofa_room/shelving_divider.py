@@ -155,7 +155,8 @@ def fixed_case(parts):
                      [(0, 6.9), (.75, 6.9), (1.16, 6.43), (1.2, 5.8)],
                      c.metal('Gunmetal', (.061, .06, .058), .36))
     for z in decks:
-        start = 3 if z == top else 0
+        # The upper cabinet alone has a full deck at both levels.
+        start = 3 if z >= decks[4] else 0
         for i in range(start, 5):
             a = -1525 if i == 0 else xs[i]
             b = 1525 if i == 4 else xs[i+1]
@@ -167,7 +168,11 @@ def fixed_case(parts):
                 for a, b in zip(xs, xs[1:]):
                     c.panel('Rail', ((a+b)/2, y, z), (b-a-14, 14, 18), frame(), 5.)
     for name, ((x, y, z), (w, d, h)) in parts.items():
-        if name.startswith(('upright_', 'upper_side_')):
+        if name.startswith('deck_4_insert_'):
+            c.panel('Inset deck', (x, -181.05, z), (w, 339.9, h), radius=.73)
+        elif name.startswith('opening_cross_rail_'):
+            c.panel('Opening cross rail', (x, -181.05, z), (w, 339.9, h), frame(), 5.)
+        elif name.startswith(('upright_', 'upper_side_')):
             for a, b in zip(decks, decks[1:]):
                 if z-h/2 <= (a+b)/2 <= z+h/2:
                     c.panel('Side', (x, -181.05, (a+b)/2), (w, 339.9, b-a-18))

@@ -77,6 +77,14 @@ silver screw head stands just proud of the inside face.
 
 The original photos show wider views. Weave pitch, seam spacing, the
 two-piece hinge profile and screw heads are estimates. The photographed
-cabinet interiors catch stronger window reflections. The central recess
-above the oak back panel retains its solid back and the planting deck
-remains continuous.
+cabinet interiors catch stronger window reflections.
+
+The bench and open lounge photographs show the room through the bay
+above the oak panel. Stems pass through the deck above that bay. Its
+opening has two black cross rails matching the frame above. The grey
+inserts on either side sit 9 mm below the rails, an estimated recess
+that keeps both black edges visible from the aisle. Both the
+visual mesh and the collision boxes leave the bay clear from front to
+back and from above. Its base at 1143 mm still supports the annotated
+storage volume. The tests probe both paths, the rails, the base and
+the solid panels in the adjacent bays.

@@ -51,6 +51,13 @@ Coordinates are in millimetres in the divider frame.
 | Between the two upper mug bays | 1100 | 1143–1406 |
 | Aisle end | 1516 | 395–751 and 1143–1406 |
 
+Above the oak panel on the bench face, the bay is open from the
+lounge to the bench between heights 1143 and 1406 mm. It also opens
+upwards through the deck. Two black cross rails run from front to
+back at X = −925 and −125 mm, centred at a height of 1415 mm.
+The grey inserts on either side are 1415 mm above the floor,
+9 mm below the tops of the rails.
+
 The shelf boards, steel posts and doors still bound the openings.
 Use the marked storage volumes in [semantics.json](semantics.json)
 for placement. The opening beside a bay does not enlarge its annotated

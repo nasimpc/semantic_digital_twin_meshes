@@ -41,11 +41,31 @@ def passages():
         for z in (.199, .573, .947, 1.2745):
             for depth in (-.33, -.181, -.033):
                 for dz in (-.11, 0, .11):
-                    yield (x, depth, z+dz), z in rows
+                    yield (x-.04, depth, z+dz), (1, 0, 0), .08, z in rows
+
+    # Above the oak panel there is a sightline from the lounge to the
+    # bench and another down into the same recess from above.
+    for x in (-1.225, -.90, -.525, -.15, .275):
+        open_bay = -.925 < x < -.125
+        for z in (1.16, 1.275, 1.39):
+            yield (x, -.4, z), (0, 1, 0), .45, open_bay
+        for depth in (-.33, -.181, -.033):
+            yield (x, depth, 1.55), (0, 0, -1), .38, open_bay
+            yield (x, depth, 1.16), (0, 0, -1), .05, False
+
+    # Stop above the upright panels so they cannot mask a missing rail.
+    for x in (-.925, -.125):
+        for depth in (-.33, -.181, -.033):
+            yield (x, depth, 1.45), (0, 0, -1), .03, False
+            # The black frame stands proud of the two grey inserts.
+            outside = x + (-.03 if x < -.525 else .03)
+            yield (outside, depth, 1.45), (0, 0, -1), .03, True
+    for depth in (-.358, -.004):
+        yield (-.525, depth, 1.45), (0, 0, -1), .03, False
 
 
 class DividerTests(unittest.TestCase):
-    def test_side_access_through_matching_colliders_in_master_and_room(self):
+    def test_openings_through_matching_colliders_in_master_and_room(self):
         room = DIVIDER.parents[2] / 'environments' / 'aicor_sofa_room'
         bundled = room / 'objects' / 'sofa_room' / 'shelving_divider'
         for path in (DIVIDER / 'model.urdf', bundled / 'model.urdf', room / 'environment.urdf'):
@@ -55,10 +75,10 @@ class DividerTests(unittest.TestCase):
                 center = map(float, shape.find('origin').get('xyz').split())
                 size = map(float, shape.find('geometry/box').get('size').split())
                 boxes.append([(a-s/2, a+s/2) for a, s in zip(center, size)])
-            for p, clear in passages():
-                x, y, z = p
-                blocked = any(lo < x+.04 and hi > x-.04 and a < y < b and bottom < z < top
-                              for (lo, hi), (a, b), (bottom, top) in boxes)
+            for p, direction, length, clear in passages():
+                end = [a + d*length for a, d in zip(p, direction)]
+                blocked = any(all(lo < max(a, b) and hi > min(a, b)
+                                  for (lo, hi), a, b in zip(box, p, end)) for box in boxes)
                 self.assertEqual(clear, not blocked, (path, p))
 
     def test_all_meshes_match_the_portable_room(self):
@@ -104,9 +124,9 @@ def inspect_divider():
     bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN')
     graph = bpy.context.evaluated_depsgraph_get()
     info = json.loads(Path('semantics.json').read_text())
-    for (x, y, z), clear in passages():
-        hit, *_ = scene.ray_cast(graph, (x-.04, y, z), (1, 0, 0), distance=.08)
-        assert hit != clear, (x, y, z)
+    for start, direction, length, clear in passages():
+        hit, *_ = scene.ray_cast(graph, start, direction, distance=length)
+        assert hit != clear, start
     for area in info['surfaces']:
         x0, x1, y0, y1 = area['bounds']
         for i in range(11):

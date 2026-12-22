@@ -9,7 +9,8 @@ backrest. All maps are procedural. The files contain no original
 photographs or photo textures.
 
 Panel spacing, concealed fittings and mass properties are estimates.
-The five side openings are reflected in the collision boxes. The fixed
+The collision boxes preserve the five side openings and the opening
+above the oak panel, including its two black cross rails. The fixed
 assembly retains the original mass and inertia estimates.
 
 Licence designation pending (NOASSERTION).

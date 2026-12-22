@@ -332,9 +332,45 @@
       </geometry>
     </collision>
     <collision name="deck_4">
-      <origin xyz="0 -0.181 1.415" rpy="0 0 0" />
+      <origin xyz="1.1 -0.181 1.415" rpy="0 0 0" />
       <geometry>
-        <box size="3.05 0.368 0.018" />
+        <box size="0.85 0.368 0.018" />
+      </geometry>
+    </collision>
+    <collision name="deck_4_insert_window">
+      <origin xyz="-1.2285 -0.181 1.4105" rpy="0 0 0" />
+      <geometry>
+        <box size="0.593 0.34 0.009" />
+      </geometry>
+    </collision>
+    <collision name="deck_4_insert_aisle">
+      <origin xyz="0.2785 -0.181 1.4105" rpy="0 0 0" />
+      <geometry>
+        <box size="0.793 0.34 0.009" />
+      </geometry>
+    </collision>
+    <collision name="opening_rail_lounge">
+      <origin xyz="-0.425 -0.358 1.415" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 0.014 0.018" />
+      </geometry>
+    </collision>
+    <collision name="opening_rail_bench">
+      <origin xyz="-0.425 -0.004 1.415" rpy="0 0 0" />
+      <geometry>
+        <box size="2.2 0.014 0.018" />
+      </geometry>
+    </collision>
+    <collision name="opening_cross_rail_window">
+      <origin xyz="-0.925 -0.181 1.415" rpy="0 0 0" />
+      <geometry>
+        <box size="0.014 0.34 0.018" />
+      </geometry>
+    </collision>
+    <collision name="opening_cross_rail_aisle">
+      <origin xyz="-0.125 -0.181 1.415" rpy="0 0 0" />
+      <geometry>
+        <box size="0.014 0.34 0.018" />
       </geometry>
     </collision>
     <collision name="upper_cabinet_cap">
@@ -407,12 +443,6 @@
       <origin xyz="-0.525 -0.005 0.947" rpy="0 0 0" />
       <geometry>
         <box size="0.778 0.016 0.354" />
-      </geometry>
-    </collision>
-    <collision name="back_1_3">
-      <origin xyz="-0.525 -0.004 1.2745" rpy="0 0 0" />
-      <geometry>
-        <box size="0.778 0.014 0.263" />
       </geometry>
     </collision>
     <collision name="back_2_0">
