@@ -8,6 +8,11 @@ including its meshes, documentation and notices.
 | [Articulated objects](articulated/README.md) | 164 furniture, appliance, workshop and storage models, grouped into 12 categories | `<category>/<id>-<slug>/model.urdf` or `model.blend` |
 | [Laboratory devices](laboratory/README.md) | 17 devices and consumables: instruments, pipettes and tips, syringes, bottles and cups | `<device>/model.urdf`, for #174–#185 also `model.blend` |
 | [Fruits and vegetables](produce/README.md) | Avocado with skin, flesh and pit as separate, painted glTF parts | `<produce>/model.urdf` or `model.blend` |
+| [Sofa-room chair](sofa_room/chair/README.md) | Rigid oak and chrome stool | [`chair/model.urdf`](sofa_room/chair/model.urdf) |
+| [Large sofa](sofa_room/large_sofa/README.md) | Black three-seat sofa with slim metal supports | [`large_sofa/model.urdf`](sofa_room/large_sofa/model.urdf) |
+| [Small sofa](sofa_room/small_sofa/README.md) | Matching single-seat armchair with square arms | [`small_sofa/model.urdf`](sofa_room/small_sofa/model.urdf) |
+| [Wooden stool](sofa_room/wooden_stool/README.md) | Hollow oak stool with black corner bands | [`wooden_stool/model.urdf`](sofa_room/wooden_stool/model.urdf) |
+| [Floor lamp](sofa_room/floor_lamp/README.md) | Silver uplight with a circular foot and twin rods | [`floor_lamp/model.urdf`](sofa_room/floor_lamp/model.urdf) |
 
 The [web catalogue](https://sunava.github.io/private_meshes/) covers the
 articulated and laboratory collections, with a Laboratory category and an Articulated/Rigid filter.

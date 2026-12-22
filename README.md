@@ -36,8 +36,17 @@ objects/                         independently loadable models
     twist_button_pipette/
   produce/                       fruits and vegetables split into their parts
     avocado/                     skin, flesh and pit as painted glTF parts
+  sofa_room/
+    chair/                       standalone oak and chrome stool
+    large_sofa/                  three-seat sofa with black upholstery and chrome supports
+    small_sofa/                  matching single-seat armchair with square arms
+    wooden_stool/                hollow oak stool with black corner bands
+    floor_lamp/                  silver uplight with a circular foot and twin rods
+    shelving_divider/            two-sided storage with a blue bench and 11 hinged doors
+    tv_console/                  low cabinet with three drawers and two flaps
 environments/                    assembled scenes and their configuration
   aicor_medical_lab/             room, equipment, placements and sample vessels
+  aicor_sofa_room/               lounge with 12 movable objects and 16 storage joints
 ```
 
 - **[Objects](objects/README.md):** copy a complete model folder to use an object
