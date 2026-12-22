@@ -92,7 +92,6 @@ def capture(folder, settings):
         scene = bpy.context.scene
         setup(scene, settings)
         camera = scene.camera
-        sofa = set(bpy.data.objects['large_sofa_1'].children_recursive)
         for name, pose in settings['views'].items():
             direction = aim(camera, pose)
             camera.data.lens = pose['lens_mm']
@@ -102,7 +101,9 @@ def capture(folder, settings):
             if pose['portrait']:
                 width, height = height, width
             scene.render.resolution_x, scene.render.resolution_y = width, height
-            if name in ('seam', 'arm', 'support'):
+            if name in ('seam', 'arm', 'support', 'small_arm'):
+                subject = 'small_sofa_1' if name == 'small_arm' else 'large_sofa_1'
+                sofa = set(bpy.data.objects[subject].children_recursive)
                 graph = bpy.context.evaluated_depsgraph_get()
                 hit, point, _, _, obj, _ = scene.ray_cast(graph, camera.location, direction)
                 distance = (point - camera.location).length
@@ -116,14 +117,14 @@ def capture(folder, settings):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['before', 'after'])
+    parser.add_argument('stage', choices=['before', 'after', 'current'])
     parser.add_argument('--draft', action='store_true')
     parser.add_argument('--transform', choices=['Filmic', 'AgX'], help='before only (default Filmic)')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
     folder = ROOT / '.sofa-room-review' / ('draft' if args.draft else 'full') / args.stage
     baseline = folder.parent / 'before' / 'settings.json'
-    if args.stage == 'before':
-        if baseline.exists():
+    if args.stage != 'after':
+        if args.stage == 'before' and baseline.exists():
             parser.error(f'Archive {folder.parent} before starting a new pair')
         settings = dict(blender=bpy.app.version_string, transform=args.transform or 'Filmic', exposure=0,
                         world=[.32, .34, .38], lights=LIGHTS, views=VIEWS, seed=13,
@@ -135,6 +136,26 @@ def main():
         settings = json.loads(baseline.read_text())
         if settings['blender'] != bpy.app.version_string:
             parser.error(f"Use Blender {settings['blender']} for this pair")
+
+    if args.stage == 'current':
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from refresh import refresh_views
+
+        settings['views'] = dict(VIEWS,
+            small_arm=view([1.135, 2.472, .872], [1.276, 2.316, .720], 35, 'small sofa3',
+                           'The first small sofa, looking over the outer arm.'),
+            small_rear=view([2.8, .71, 1.50], [2.8, 1.95, .50], 26, 'small sofa 1',
+                            'Behind the second small sofa.', portrait=True),
+            small_front=view([2.34, 3.10, 1.19], [3.90, 3.10, .455], 30, 'small sofa3',
+                             'Above the stools, looking at the third small sofa.', portrait=True),
+            console_gap=view([7.397, 2.561, .505], [7.58, 2.41, .405], 34, 'TV_self6',
+                             'Detail of the panel gap in the TV console.'))
+        # The divider screens this tight crop from the sofas. Keep the
+        # adjacent furniture, screens and all architectural dependencies.
+        controls = {'console_gap': ['tv_console', 'shelving_divider', 'chair', 'floor_lamp']}
+        refresh_views(folder, settings, capture, sources=[Path(__file__).resolve()], dependencies=controls)
+        (folder / 'settings.json').write_text(json.dumps(settings, indent=2) + '\n')
+        return
 
     # Keep the sheet pointing at a complete set while Cycles renders a new one.
     folder.parent.mkdir(parents=True, exist_ok=True)
