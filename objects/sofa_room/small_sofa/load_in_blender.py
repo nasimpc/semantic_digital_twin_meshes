@@ -44,9 +44,13 @@ def load(folder):
                     obj.matrix_local = matrix
         for shape in link.findall('collision'):
             bm = bmesh.new()
-            geom = shape.find('geometry/*')
+            geom, = shape.findall('geometry/*')
             if geom.tag == 'box':
                 bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((*vector(geom, 'size'), 1)))
+            elif geom.tag == 'cylinder':
+                radius = float(geom.attrib['radius'])
+                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=radius,
+                                      radius2=radius, depth=float(geom.attrib['length']))
             else:
                 raise ValueError(geom.tag)
             data = bpy.data.meshes.new(shape.get('name'))
@@ -56,8 +60,11 @@ def load(folder):
             collisions.objects.link(obj)
             obj.display_type = 'WIRE'
             obj.parent = root
-            obj.location = vector(shape.find('origin'), 'xyz')
+            origin, = shape.findall('origin')
+            obj.location = vector(origin, 'xyz')
+            obj.rotation_euler = vector(origin, 'rpy')
     bpy.context.view_layer.update()
+
 
 if __name__ == '__main__':
     if bpy.context.area and bpy.context.area.type == 'TEXT_EDITOR':

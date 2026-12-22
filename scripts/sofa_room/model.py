@@ -76,7 +76,8 @@ class Model:
         ))
 
     def cushion(self, name, kind, center, size):
-        panel(name, kind, center, size, material('leather'), material('piping'))
+        panel(name, kind, center, size, material('leather'), material('piping'),
+              single=self.name == 'small_sofa')
         self.collision(name, 'leather', center, size)
 
     def part(self, name, finish, center, size, bevel=.002):

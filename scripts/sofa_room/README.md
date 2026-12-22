@@ -25,7 +25,9 @@ collision shapes without source photographs. The build preserves the
 hand-maintained environment README, provenance, measurements and previews.
 
 `verify_room.py` loads a temporary standalone copy, moves each loose
-object in turn and checks its visuals and collision shapes. It checks
+object in turn and checks its visuals and collision shapes. For each
+repeated furniture type it changes each viewport material in turn, checks
+that only placements of that type change and restores the colour. It checks
 the initial placements and each moving link against the rest of the
 room using world-axis bounding boxes for each collider. Door and flap
 samples are 1° apart and drawer samples are 10 mm apart. Internal
@@ -121,9 +123,31 @@ them less conspicuous. The fixed lighting still gives a cooler, weaker
 highlight than the daylight photographs. The front joins and individual
 folds remain more regular than those on the used sofa.
 
+### Small sofa review
+
+Compared 12 before-and-after pairs in a standalone copy of the room using
+Blender 3.6.23, Cycles and Filmic. Each pair kept the same cameras, area
+lights, exposure, seed 13 and four samples at 960 × 720 or 720 × 960.
+The four photographs show the front, rear, side and seat from above.
+The detail comparisons use the nearest wider photograph.
+
+| Views | What changed |
+| --- | --- |
+| Front and overhead | A shallow oval depression and short folds replace the smooth seat. The first trial inherited diagonal folds from the large sofa. Breaking up the front of the rim brought the creases closer to the overhead view. |
+| Side, rear and oblique views | The arm tops roll into the piping. Both lower back corners gather at the arms. The lower rear edge curves away from the seat, revealing the gap between the blades. |
+| Arm at 25.5 and 24.7 cm | The grain follows the rolled corner. The highlight moves from the top to the edge. |
+| Seat seam at 22.2 and 22.8 cm | The stitching faces the first camera. The second looks along the piping toward the front corner. |
+| Support at 23.9 and 23.2 cm | The chrome blade reflects the room differently from either side. Its pale glide meets the floor. |
+
+The seat folds and back corners are more regular than in the photographs.
+The simulated lighting gives softer, cooler reflections than the window
+light in the references. The 101 × 101 grid of rays on the exported seat
+fell within 2.48 mm of the 421 mm contact height. A clean one-thread build
+reproduced both GLBs byte for byte, including the identical leather maps.
+
 ## Rebuild the sofas
 
-Run from the repository root. The large sofa build and previews have been
+Run from the repository root. Both sofa builds and previews have been
 verified on Blender 3.6.23 with Filmic. The preview script selects AgX
 on Blender 4 and later. The build replaces the GLB,
 `model.urdf`, `semantics.json` and `load_in_blender.py` for each

@@ -47,7 +47,37 @@ def seat_folds(x, y, side):
     return .00245*relief
 
 
-def dress(points, half, kind, side):
+def single_seat_folds(x, y):
+    """The small sofa has a worn hollow with a raised lip toward the back."""
+    # The rim is strongest at the back right. It breaks into much shorter
+    # creases at the front where the leather is pulled toward the sitter.
+    x = x + .003*np.sin(56*y+19*x)*np.sin(83*x)
+    y = y + .003*np.cos(75*x-33*y)
+    radius = np.hypot(x-.009, 1.08*(y+.039))
+    edge = .184 + .009*np.sin(29*x-9*y) - .005*np.sin(17*x+37*y)
+    r = (radius-edge)/.011
+    rim = np.clip(.57 + 3.8*y + 1.9*x, .03, 1)
+    folds = rim*(r*r-1)*np.exp(-.5*r*r)
+    lines = [((.128,.112), (.061,-.133), .013,.021),
+             ((.068,.108), (.043,-.092), .008,.011),
+             ((.096,.034), (.012,-.127), .010,-.014),
+             ((.055,-.052), (.015,-.248), .010,.016),
+             ((-.014,.113), (-.004,-.196), .009,-.008),
+             ((-.067,.107), (-.014,-.148), .009,-.015),
+             ((-.113,.083), (-.032,-.129), .012,-.021),
+             ((-.116,.146), (-.148,-.034), .012,.012),
+             ((-.225,-.248), (-.118,-.022), .014,-.023),
+             ((.190,-.051), (.260,-.241), .014,-.022),
+             ((-.163,.019), (-.038,-.168), .009,-.015),
+             ((-.084,-.174), (.139,-.143), .011,.015),
+             ((-.065,-.208), (.086,-.194), .008,.011),
+             ((-.159,.026), (-.034,.122), .009,-.019),
+             ((-.143,.073), (.056,.116), .010,-.019)]
+    folds += .39*sum(crease(x, y, *line) for line in lines)
+    return .0038*folds
+
+
+def dress(points, half, kind, side, single):
     """Compress the skin and the cord together so the piping follows the rim."""
     x, y, z = points.T
     u, v, w = (points / half).T
@@ -59,9 +89,25 @@ def dress(points, half, kind, side):
         wrinkles = .5 + .5*np.sin(49*y+4*u+side) * np.sin(28*y-2*u)
         z -= top*(.0028*u*u + .0013*v**8 + .0007*wrinkles)
         z += half[2]-z.max()
+        if single:
+            if side < 0:
+                pulls = crease(x, z, (.012,.266), (.094,.179), .011, -.013)
+                pulls += crease(x, z, (.044,.286), (.094,.240), .007, -.006)
+            else:
+                pulls = crease(x, z, (-.095,.071), (.097,.129), .016, -.008)
+            # Pull the front face inwards, keeping its outer plane at full depth.
+            y += .002*((1-v)*.5)**6*np.maximum(-pulls, 0)
     elif kind == 'back':
         # Most tension is visible at the outside where the panel meets an arm.
-        if side:
+        if single:
+            for i in range(3):
+                y -= .0027*((1-v)*.5)**3*crease(
+                    np.abs(x), z, (.30,-.036+i*.063), (.15+i*.02,-.16+i*.031), .012, -.012)
+            # Round the lower rear edge back from the piping on the seat.
+            y -= .013*((1-w)*.5)**4*((1+v)*.5)**2
+            y += .005*((1-v)*.5)**3*(1-u*u)
+            z -= .005*top*(1-u*u)
+        elif side:
             for i in range(4):
                 y -= .0038*((1-v)*.5)**3*crease(
                     side*x, z, (.28,-.15+i*.027), (.11+i*.032,.06+i*.025), .012, .012)
@@ -73,7 +119,7 @@ def dress(points, half, kind, side):
         # tolerance. The pronounced rounding occurs outside the placement area.
         wear = np.exp(-((x-side*.094)**2+(y+.086)**2)/.024)
         rise = .001 - .0022*wear - .0032*np.exp(-dx/.021)
-        rise += seat_folds(x, y, side)
+        rise += single_seat_folds(x, y) if single else seat_folds(x, y, side)
         rise += .00024*np.sin(33*x+17*y+side)*np.cos(21*y-8*x)
         z += top*.0028*np.tanh(rise/.0028)
         y += v*.0018*(1-u*u)*(1-w*w)
@@ -155,17 +201,19 @@ def stitches(half, radius):
     return points, faces.reshape(-1, 4)
 
 
-def panel(name, kind, center, size, leather, piping):
+def panel(name, kind, center, size, leather, piping, *, single):
     half = np.array(size)/2
     side = np.sign(center[0])
     spacing = {'seat': (.005, .006, .035), 'back': (.007, .015, .007),
                'arm': (.009, .009, .038)}[kind]
+    if single and kind == 'arm':
+        spacing = (.009, .009, .010)
     radius = .012 if kind == 'arm' else .009
     skin, quads, uv = shell(half, radius, spacing)
     welt, faces = cord(half, radius)
     thread, seams = stitches(half, radius)
     points = np.vstack([skin, welt, thread])
-    dress(points, half, kind, side)
+    dress(points, half, kind, side, single)
     mesh = bpy.data.meshes.new(name)
     trim = np.vstack([faces, seams+len(welt)])
     mesh.from_pydata(points.tolist(), [], np.vstack([quads, trim+len(skin)]).tolist())

@@ -41,8 +41,10 @@ def verify_placements(items, collisions):
 
 def verify_shared_visuals(placements, items, visuals):
     masters = {}
+    groups = {}
     for placement, root in zip(placements, items):
         kind = placement['type']
+        groups.setdefault(kind, []).append(root)
         parts = set(root.children_recursive) & visuals
         data = Counter((obj.data, tuple(slot.material for slot in obj.material_slots))
                        for obj in parts if obj.type == 'MESH')
@@ -59,15 +61,20 @@ def verify_shared_visuals(placements, items, visuals):
                 for slot in obj.material_slots if slot.material}
 
     before = {root: colors(root) for root in items}
-    stool = bpy.data.objects['wooden_stool_1']
-    material, original = next(iter(before[stool].items()))
-    try:
-        material.diffuse_color[0] = 0. if original[0] > .5 else 1.
-        for placement, root in zip(placements, items):
-            changed = colors(root) != before[root]
-            assert changed == (placement['type'] == 'wooden_stool'), root.name
-    finally:
-        material.diffuse_color = original
+
+    for kind, copies in groups.items():
+        if len(copies) < 2:
+            continue
+        finishes = before[copies[0]]
+        assert finishes, kind
+        for material, original in finishes.items():
+            try:
+                material.diffuse_color[0] = 0. if original[0] > .5 else 1.
+                for root in items:
+                    changed = colors(root) != before[root]
+                    assert changed == (root in copies), (kind, material.name, root.name)
+            finally:
+                material.diffuse_color = original
     print('Repeated placements share meshes and materials with distinct sofa geometry')
 
 
