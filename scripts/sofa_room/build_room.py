@@ -7,6 +7,7 @@ from math import cos, pi, sin
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from package_room import package
 import displays
 import room_fixtures as fixtures
 from model import OBJECTS, ROOT, dump, numbers
@@ -22,25 +23,6 @@ FREE = {
     'floor_lamp': [(.33, 4.4, pi/2), (7.67, 4.4, -pi/2)],
     'chair': [(7.63, .55, -pi/2), (7.63, 1.14, -pi/2)],
 }
-
-
-def package(kind):
-    source = OBJECTS / kind
-    folder = source.relative_to(ROOT)
-    target = ROOM / folder
-    target.mkdir(parents=True, exist_ok=True)
-    for filename in ('README.md', 'rights.json', 'semantics.json', 'model.urdf'):
-        shutil.copyfile(source / filename, target / filename)
-    # Three levels up now holds the room notice. Keep the chair's link to the repository.
-    notice = (source / 'NOTICE.md').read_text()
-    (target / 'NOTICE.md').write_text(notice.replace('(../../../NOTICE.md)',
-                                                    '(../../../_repository/NOTICE.md)'))
-    for pattern in ('assets/*.glb', 'renders/*.png', 'load*_in_blender.py'):
-        for path in source.glob(pattern):
-            output = target / path.relative_to(source)
-            output.parent.mkdir(exist_ok=True)
-            shutil.copyfile(path, output)
-    return folder
 
 
 def furniture():
