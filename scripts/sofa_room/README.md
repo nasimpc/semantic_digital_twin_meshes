@@ -30,9 +30,9 @@ bundled chair notice to point there. The scene uses the shelving
 divider's loader.
 
 `room_fixtures.py` generates the architectural meshes and collision shapes.
-The [displays](displays.md) are built by `displays.py`. Neither requires
-source photographs. The build preserves the
-hand-maintained environment README, provenance, measurements and previews.
+The [displays](displays.md) and [window pairs](windows.md) have separate
+generators. These builds require no source photographs and preserve
+the hand-maintained environment README, provenance, measurements and previews.
 
 `verify_room.py` loads a temporary standalone copy, moves each loose
 object in turn and checks its visuals and collision shapes. For each

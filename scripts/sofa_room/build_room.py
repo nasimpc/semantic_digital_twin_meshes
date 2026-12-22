@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from package_room import package
 import displays
 import room_fixtures as fixtures
+import windows
 from model import OBJECTS, ROOT, dump, numbers
 
 
@@ -54,7 +55,7 @@ def build():
     shell = ET.SubElement(robot, 'link', name='room')
     fixtures.export(ROOM, shell, 'room', fixtures.shell, WINDOWS)
     template = ET.Element('link')
-    fixtures.export(ROOM, template, 'window', fixtures.window)
+    fixtures.export(ROOM, template, 'window', windows.window)
     for i, x in enumerate(WINDOWS, 1):
         link = deepcopy(template)
         link.set('name', f'window_{i}')

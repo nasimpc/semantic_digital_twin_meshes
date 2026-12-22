@@ -36,6 +36,21 @@ its interior.
   hide **Solid Colliders** and show **Wireframe Colliders**. Visual meshes
   and both collision views follow the same controls.
 
+## Inspect the windows
+
+Use **Rendered** view in Cycles with a lit world. Look through the lower
+panes at the slim guard rails, then move sideways to see the reflected
+furniture shift across the glass. The upper panes have individual slats
+behind them. Each pair uses the same fixed window model.
+
+[Curved locking handles](renders/window_handles.png) ·
+[Frame, glazing bead and hinge](renders/window_corner.png)
+
+The glass uses glTF `KHR_materials_transmission`. In Blender 3.6,
+Material Preview can show opaque panes. Cycles shows their transmission
+and reflections. The world provides the view beyond the glass. The room
+includes no exterior buildings or photographic backdrop.
+
 ## Inspect the displays
 
 In Cycles, move the viewpoint from the aisle towards the windows. The
@@ -86,5 +101,4 @@ Placements follow the wide lounge view. They are estimates, as are the
 lamp and chair dimensions, architectural details, screen sizes and joint
 travel. The third small sofa sits about 850 mm from the divider so the
 cabinet doors can open. The room preserves the portable models' dimensions
-and travel limits. Glazing is represented by tinted panels. Wires and
-loose accessories are omitted.
+and travel limits. Wires and loose accessories are omitted.

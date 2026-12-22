@@ -94,31 +94,6 @@ def shell(link, windows):
             (end-start, WALL_THICKNESS, HEIGHT), 0, link)
 
 
-def window(link):
-    finish('frame', 'f8f6f1')
-    finish('glazing', 'a4c5d3', .17, .18)
-    finish('silver', 'cbcaca', .36, .55)
-    finish('slats', '6f808d')
-    collision(link, 'closed_window', (0, WALL_THICKNESS/2, HEIGHT/2),
-              (WINDOW_WIDTH, WALL_THICKNESS, HEIGHT))
-    box('sill', 'silver', (0, .005, .075), (WINDOW_WIDTH, .19, .15), .002, link)
-    for x in (-.98, 0, .98):
-        box('mullion', 'frame', (x, .045, (HEIGHT+.15)/2), (.04, .09, HEIGHT-.15))
-    for z, h in ((.21, .12), (2.17, .38), (HEIGHT-.06, .12)):
-        box('transom', 'frame', (0, .045, z), (1.92, .09, h))
-    for sign in (-1, 1):
-        x = sign*.49
-        for z, h in ((1.125, 1.71), (2.62, .52)):
-            box('pane', 'glazing', (x, .06, z), (.94, .012, h))
-            for s in (-1, 1):
-                box('stile', 'frame', (x+s*.43, .025, z), (.08, .06, h))
-                box('rail', 'frame', (x, .025, z+s*(h/2-.035)), (.78, .06, .07))
-        for i in range(16):
-            box('blind', 'slats', (x, .04, 2.433+i*.025), (.78, .01, .01))
-        box('handle_base', 'silver', (sign*.064, -.023, 1.075), (.022, .044, .024))
-        box('window_handle', 'silver', (sign*.064, -.05, 1.02), (.018, .02, .135), .007)
-
-
 def export(folder, link, name, build, *args):
     clear()
     build(link, *args)
