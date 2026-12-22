@@ -109,13 +109,6 @@ class SofaChecks:
         self.assertAlmostEqual(x, 0)
         self.assertTrue(-.3937 < y < .3937 and 0 < z < .7239)
 
-
-class LargeSofaTests(SofaChecks, unittest.TestCase):
-    name = 'large_sofa'
-    width = 2.04
-    minimum_foot_offset = .75
-    seats = 3
-
     def test_upholstery_embeds_colour_grain_and_roughness(self):
         mesh = self.link.find('visual/geometry/mesh').get('filename')
         with (self.folder / mesh).open('rb') as file:
@@ -140,6 +133,13 @@ class LargeSofaTests(SofaChecks, unittest.TestCase):
                     self.assertNotIn('uri', image)
                 return
         self.fail('No upholstery texture on the sofa')
+
+
+class LargeSofaTests(SofaChecks, unittest.TestCase):
+    name = 'large_sofa'
+    width = 2.04
+    minimum_foot_offset = .75
+    seats = 3
 
 
 class SmallSofaTests(SofaChecks, unittest.TestCase):
