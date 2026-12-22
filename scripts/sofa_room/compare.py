@@ -1,10 +1,13 @@
 """Build a private, offline contact sheet alongside the Cycles captures."""
 import argparse
+import hashlib
 import json
 from html import escape
 from pathlib import Path
 
-from PIL import Image, ImageOps
+import PIL
+import pillow_heif
+from PIL import Image, ImageOps, ImageStat
 from pillow_heif import register_heif_opener
 
 
@@ -39,32 +42,54 @@ def panel(caption, path):
 </figure>"""
 
 
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def analyse(photo, decoded):
+    stamp = decoded.with_suffix('.json')
+    key = [digest(photo), digest(Path(__file__)), PIL.__version__, pillow_heif.__version__]
+    if decoded.exists() and stamp.exists():
+        record = json.loads(stamp.read_text())
+        if record['key'] == key and record['image'] == digest(decoded):
+            return record['summary']
+    with Image.open(photo) as source:
+        image = ImageOps.exif_transpose(source)
+        image.save(decoded)
+        stats = ImageStat.Stat(image.convert('L'))
+        summary = (f'{image.width} × {image.height} · mean luminance {stats.mean[0]:.1f}/255'
+                   f' · standard deviation {stats.stddev[0]:.1f}')
+    stamp.write_text(json.dumps(dict(key=key, image=digest(decoded), summary=summary)))
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--draft', action='store_true')
+    parser.add_argument('--current', action='store_true', help='compare the latest incremental captures')
     args = parser.parse_args()
     folder = REVIEW / ('draft' if args.draft else 'full')
-    settings = json.loads((folder / 'before/settings.json').read_text())
-    stages = ['before']
-    if (folder / 'after/settings.json').exists():
+    stages = ['current' if args.current else 'before']
+    settings = json.loads((folder / stages[0] / 'settings.json').read_text())
+    if not args.current and (folder / 'after/settings.json').exists():
         stages.append('after')
     register_heif_opener()
     cache = REVIEW / 'references'
     cache.mkdir(exist_ok=True)
     sections = [HEADER, f"<p>Blender {settings['blender']} · Cycles · {settings['transform']}</p>"]
+    references = {}
     for name, view in settings['views'].items():
         photo = PHOTOS / view['reference']
         decoded = cache / (photo.stem + '.png')
-        if not decoded.exists() or photo.stat().st_mtime_ns > decoded.stat().st_mtime_ns:
-            with Image.open(photo) as image:
-                ImageOps.exif_transpose(image).save(decoded)
-        panels = [panel(photo.name, '../references/' + decoded.name)]
+        if photo not in references:
+            references[photo] = analyse(photo, decoded)
+        panels = [panel(f'{photo.name} · {references[photo]}', '../references/' + decoded.name)]
         for stage in stages:
             panels.append(panel(stage.title(), f'{stage}/{name}.png'))
         distance = f" · {100 * view['distance_m']:.1f} cm" if 'distance_m' in view else ''
         sections.append(f"<section><h2>{escape(name)} · {view['lens_mm']} mm{distance}</h2>"
                         f"<p>{escape(view['framing'])}</p><div>{''.join(panels)}</div></section>")
-    sheet = folder / 'index.html'
+    sheet = folder / ('current.html' if args.current else 'index.html')
     sheet.write_text('\n'.join(sections), encoding='utf-8')
     print(sheet)
 

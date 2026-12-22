@@ -9,7 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from leather import upholstery
+from leather import ROUGHNESS, upholstery
 from panels import panel
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,7 +18,7 @@ LOADER = Path(__file__).with_name('load_in_blender.py')
 
 # sRGB, roughness, metallic and effective bulk density in kg/m³ (including voids).
 FINISH = {
-    'leather': ('171516', .366, 0, 85), 'piping': ('171517', .38, 0, 80),
+    'leather': ('171516', ROUGHNESS, 0, 85), 'piping': ('171517', .38, 0, 80),
     'chrome': ('d8dadd', .135, .97, 3200), 'rubber': ('bebdb5', .56, 0, 1000),
 }
 

@@ -1,5 +1,7 @@
 # AICOR sofa room
 
+For repeated edits, see [incremental builds and matched reviews](iteration.md).
+
 For the [wooden stool](wooden_stool.md), rebuild the oak mesh and both
 standalone previews before assembling the room.
 
@@ -186,7 +188,7 @@ master to include its GLB, documentation and previews.
 
 ### Sofa finishes
 
-Both masters use the colour and roughness settings in `model.py` and the
+Both masters use the colour in `model.py` and the shared roughness and
 physical texture scale in `leather.py`. A 256 mm tile stores 1024 samples
 per side. The radial and angular amplitudes came from a locally measured
 512 × 300 pixel area of the large sofa arm. The strongest band was about

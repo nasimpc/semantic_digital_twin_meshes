@@ -25,6 +25,14 @@ RECIPES = {
     'tv_console': 'tv_console cabinet oak',
 }
 
+PREVIEWS = {
+    **dict.fromkeys(SOFAS, 'rest rear'),
+    'wooden_stool': 'rest underside',
+    'floor_lamp': 'rest underside',
+    'shelving_divider': 'rest bench window_end aisle_end open bench_open',
+    'tv_console': 'rest open',
+}
+
 
 def fingerprint(paths):
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -46,8 +54,18 @@ def meshes(folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--meshes-only', action='store_true', help='leave previews and review pending')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--draft', action='store_true', help='draft room review, leave public previews pending')
+    modes.add_argument('--skip-review', action='store_true', help='refresh standalone previews without room review')
+    parser.add_argument('--no-reuse', action='store_true', help='start a fresh build in a disposable copy')
+    modes.add_argument('--meshes-only', action='store_true', help='leave previews and review pending')
     args = parser.parse_args()
+    if args.no_reuse:
+        if CACHE.exists():
+            parser.error('Use a clean copy without .sofa-room-review/iteration for --no-reuse')
+        os.environ.pop('AICOR_CACHE_LEATHER', None)
+    else:
+        os.environ['AICOR_CACHE_LEATHER'] = '1'
     CACHE.mkdir(parents=True, exist_ok=True)
     version = subprocess.check_output([BLENDER, '--version'], text=True).split('build c flags')[0]
 
@@ -59,6 +77,9 @@ def main():
             return
         print('Build', name, flush=True)
         run()
+        for path in outputs:
+            if not path.is_file():
+                raise FileNotFoundError(path)
         stamp.write_text(json.dumps(dict(key, outputs=fingerprint(outputs))))
 
     for kind, recipe in RECIPES.items():
@@ -72,8 +93,14 @@ def main():
             refresh(kind, inputs + [folder / 'model.urdf'], meshes(folder), lambda: blender(kind))
         if kind == 'floor_lamp':
             loader = HERE / 'load_in_blender.py'
-            if loader.read_bytes() != (folder / loader.name).read_bytes():
+            if not (folder / loader.name).exists() or loader.read_bytes() != (folder / loader.name).read_bytes():
                 shutil.copyfile(loader, folder / loader.name)
+
+        if not (args.meshes_only or args.draft):
+            inputs = [HERE / 'render.py', HERE / 'model.py', folder / 'load_in_blender.py',
+                      folder / 'semantics.json', folder / 'model.urdf', *meshes(folder)]
+            outputs = [folder / 'renders' / f'{shot}.png' for shot in PREVIEWS[kind].split()]
+            refresh(kind + '_previews', inputs, outputs, lambda: blender('render', kind, export=False))
 
     for kind in (*RECIPES, 'chair'):
         package(kind)
@@ -85,8 +112,8 @@ def main():
                'load_in_blender.py', '_repository/NOTICE.md', '_repository/LICENSE.txt')]
     outputs += [ROOM / 'assets' / (kind + '.glb') for kind in ('window', 'room', 'wall_screen', 'tv_screen')]
     refresh('assembly', inputs, outputs, lambda: blender('build_room'))
-    if not args.meshes_only:
-        blender('review', 'current', export=False)
+    if not (args.meshes_only or args.skip_review):
+        blender('review', 'current', *(['--draft'] if args.draft else []), export=False)
 
 
 if __name__ == '__main__':
