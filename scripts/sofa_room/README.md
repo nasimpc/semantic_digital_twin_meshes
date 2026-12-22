@@ -3,6 +3,9 @@
 For the [wooden stool](wooden_stool.md), rebuild the oak mesh and both
 standalone previews before assembling the room.
 
+See the [shelving divider](shelving_divider.md) for the open side bays,
+cabinet finishes, preview commands and door clearance sweep.
+
 ## Assemble the environment
 
 From the repository root, run the following commands with the seven
@@ -23,8 +26,9 @@ the repository notice and licence to `_repository/` and updates the
 bundled chair notice to point there. The scene uses the shelving
 divider's loader.
 
-`room_fixtures.py` generates the architectural meshes, screens and
-collision shapes without source photographs. The build preserves the
+`room_fixtures.py` generates the architectural meshes and collision shapes.
+The [displays](displays.md) are built by `displays.py`. Neither requires
+source photographs. The build preserves the
 hand-maintained environment README, provenance, measurements and previews.
 
 `verify_room.py` loads a temporary standalone copy, moves each loose

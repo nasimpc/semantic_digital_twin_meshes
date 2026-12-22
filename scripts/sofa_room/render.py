@@ -104,6 +104,13 @@ def preview(folder):
         shot('underside', (.78, -1.45, 1.02), (0, 0, 1.81), .89)
     else:
         shot('rest', target + Vector((.81, -2.5, 1.05))*scale, target, span)
+    if folder.name == 'shelving_divider':
+        shot('bench', target + Vector((1.36, 2.45, .93))*scale, target, span)
+        shot('window_end', target + Vector((-2.5, -1.26, .48))*scale, target, 3.01)
+        shot('aisle_end', target + Vector((2.5, 1.53, .49))*scale, target, 3.01)
+        bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN')
+        shot('open', target + Vector((-.69, -2.6, .75))*scale, target, span)
+        shot('bench_open', target + Vector((.82, 2.5, .99))*scale, target, span)
     if folder.name.endswith('_sofa'):
         shot('rear', target + Vector((-.97, 2.5, .61))*scale, target, span)
     elif folder.name == 'wooden_stool':

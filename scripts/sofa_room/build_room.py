@@ -7,6 +7,7 @@ from math import cos, pi, sin
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import displays
 import room_fixtures as fixtures
 from model import OBJECTS, ROOT, dump, numbers
 
@@ -78,7 +79,7 @@ def build():
         robot.append(link)
         anchor(robot, link.get('name'), (x, fixtures.DEPTH, 0))
     wall = ET.SubElement(robot, 'link', name='wall_screen')
-    fixtures.export(ROOM, wall, 'wall_screen', fixtures.wall_screen)
+    fixtures.export(ROOM, wall, 'wall_screen', displays.wall_screen)
     anchor(robot, 'wall_screen', (0, 2.95, 1.27), pi/2)
 
     storage = []
@@ -91,7 +92,7 @@ def build():
         robot.extend(source)
         storage.append(dict(body=kind, semantics=(folder / 'semantics.json').as_posix()))
     tv = ET.SubElement(robot, 'link', name='tv_screen')
-    fixtures.export(ROOM, tv, 'tv_screen', fixtures.tv_screen)
+    fixtures.export(ROOM, tv, 'tv_screen', displays.tv_screen)
     anchor(robot, 'tv_screen', (0, .03, .60), parent='tv_console')
 
     ET.indent(robot, space='  ')

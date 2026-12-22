@@ -29,3 +29,29 @@ estimates and the model has no actuators.
 Nine doors face the lounge and two face the bench.
 
 ![Bench face](renders/bench.png)
+
+![Bench cabinets with both doors open](renders/bench_open.png)
+
+The pull, its two fasteners and the hinge plates follow the door.
+The posts, hinge pins, bench and shelf supports stay fixed. In the Sofa
+Room sidebar, select a joint or **All** and use **Opening** or a preset.
+
+## Open sides
+
+![Window end](renders/window_end.png)
+![Aisle end](renders/aisle_end.png)
+
+The following bays are open between the front and back posts. Both
+the visible panels and the collision shapes leave these openings clear.
+Coordinates are in millimetres in the divider frame.
+
+| Position | X | Height above floor |
+| --- | ---: | --- |
+| Window end | −1516 | 21–377 and 769–1125 |
+| Between the two upper mug bays | 1100 | 1143–1406 |
+| Aisle end | 1516 | 395–751 and 1143–1406 |
+
+The shelf boards, steel posts and doors still bound the openings.
+Use the marked storage volumes in [semantics.json](semantics.json)
+for placement. The opening beside a bay does not enlarge its annotated
+storage volume.
