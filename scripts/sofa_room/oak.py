@@ -66,6 +66,15 @@ def finish(end):
     name = 'Oak end grain' if end else 'Oak longitudinal grain'
     if name in bpy.data.materials:
         return bpy.data.materials[name]
+    n = 1024
+    x, y = np.meshgrid((np.arange(n)+.5)/n, (np.arange(n)+.5)/n)
+    rgb, height = (end_grain if end else long_grain)(x, y, np.random.default_rng(16))
+    roughness = np.clip(.46 - 1.7*height, .32, .68)
+    return mapped_finish(name, rgb, height, roughness, END if end else BOARD)
+
+
+def mapped_finish(name, rgb, height, roughness, span):
+    """Embed a periodic relief map in mm, roughness and colour. Span is in m."""
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     tree = material.node_tree
@@ -82,16 +91,10 @@ def finish(end):
         node.image = image
         return node.outputs['Color']
 
-    n = 1024
-    x, y = np.meshgrid((np.arange(n)+.5)/n, (np.arange(n)+.5)/n)
-    rgb, height = (end_grain if end else long_grain)(x, y, np.random.default_rng(16))
-    # Height in millimetres. Differentiate over actual texel pitch, wrapping at edges.
-    span = END if end else BOARD
-    slopes = [(np.roll(height, 1, axis)-np.roll(height, -1, axis))*n/(2000*length)
+    slopes = [(np.roll(height, 1, axis)-np.roll(height, -1, axis))*height.shape[axis]/(2000*length)
               for axis, length in zip((1, 0), span)]
     normal = np.stack([*slopes, np.ones_like(height)], axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    roughness = np.clip(.46 - 1.7*height, .32, .68)
     tree.links.new(texture('colour', rgb.clip(0, 1), True), shader.inputs['Base Color'])
     channels = tree.nodes.new('ShaderNodeSeparateColor')
     tree.links.new(texture('roughness', roughness[..., None]), channels.inputs[0])
@@ -102,7 +105,8 @@ def finish(end):
     return material
 
 
-def board(name, center, size, grain_axis, *, radius=.001, offset=(0, 0), crosscut=False):
+def board(name, center, size, grain_axis, *, radius=.001, offset=(0, 0), crosscut=False,
+          material=None, span=BOARD):
     """Make one board. All distances including UV offset are in metres.
 
     grain_axis (0/1/2 for X/Y/Z) runs along the fibres. Use crosscut for exposed
@@ -114,7 +118,7 @@ def board(name, center, size, grain_axis, *, radius=.001, offset=(0, 0), crosscu
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
-    mesh.materials.append(finish(False))
+    mesh.materials.append(material or finish(False))
     if crosscut:
         mesh.materials.append(finish(True))
     uv = mesh.uv_layers.new().data
@@ -122,7 +126,7 @@ def board(name, center, size, grain_axis, *, radius=.001, offset=(0, 0), crosscu
         axis = max(range(3), key=lambda k: abs(face.normal[k]))
         end = axis == grain_axis and crosscut
         face.material_index = int(end)
-        width, length = END if end else BOARD
+        width, length = END if end else span
         if axis == grain_axis:
             u, v = (grain_axis+1) % 3, (grain_axis+2) % 3
         else:

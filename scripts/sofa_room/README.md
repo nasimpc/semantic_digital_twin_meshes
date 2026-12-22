@@ -3,6 +3,9 @@
 For the [wooden stool](wooden_stool.md), rebuild the oak mesh and both
 standalone previews before assembling the room.
 
+See the [shelving divider](shelving_divider.md) for the open side bays,
+cabinet finishes, preview commands and door clearance sweep.
+
 ## Assemble the environment
 
 From the repository root, run the following commands with the seven
