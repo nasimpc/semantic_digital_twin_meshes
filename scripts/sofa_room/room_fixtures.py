@@ -15,7 +15,7 @@ WALL_THICKNESS = .10
 WINDOW_WIDTH = 2
 
 
-def finish(name, rgb, rough=.6, metal=0, texture=None):
+def finish(name, rgb, rough=.6, metal=0):
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     shader = material.node_tree.nodes.get('Principled BSDF')
@@ -24,16 +24,6 @@ def finish(name, rgb, rough=.6, metal=0, texture=None):
     shader.inputs['Base Color'].default_value = material.diffuse_color
     shader.inputs['Roughness'].default_value = rough
     shader.inputs['Metallic'].default_value = metal
-    if texture is not None:
-        h, w = texture.shape
-        image = bpy.data.images.new(name, w, h, alpha=False)
-        pixels = np.ones((h, w, 4), dtype=np.float32)
-        pixels[:, :, :3] = np.clip(color * texture[:, :, None], 0, 1)
-        image.pixels.foreach_set(pixels.ravel())
-        image.pack()
-        node = material.node_tree.nodes.new('ShaderNodeTexImage')
-        node.image = image
-        material.node_tree.links.new(node.outputs['Color'], shader.inputs['Base Color'])
 
 
 def box(name, material, center, size, bevel=.002, link=None):
@@ -44,12 +34,6 @@ def box(name, material, center, size, bevel=.002, link=None):
     bm.free()
     mesh.update()
     mesh.materials.append(bpy.data.materials[material])
-    if material == 'carpet':
-        uv = mesh.uv_layers.new()
-        # Dots repeat every 65 mm.
-        for loop in mesh.loops:
-            p = mesh.vertices[loop.vertex_index].co
-            uv.data[loop.index].uv = tuple((p[i]+center[i])/.52 for i in (0, 1))
     part = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(part)
     part.location = center
@@ -71,27 +55,6 @@ def collision(link, name, center, size):
     shape = ET.SubElement(link, 'collision', name=name)
     origin(shape, center)
     ET.SubElement(ET.SubElement(shape, 'geometry'), 'box', size=numbers(size))
-
-
-def shell(link, windows):
-    y, x = np.indices((512, 512))
-    pile = np.random.default_rng(42).normal(1., .07, x.shape)
-    pile[np.hypot(x % 64 - 32, y % 64 - 32) < 2] = 2.4
-    finish('carpet', '696868', .93, texture=pile)
-    finish('paint', 'f4f1e8')
-    finish('trim', '383637')
-    half_wall = WALL_THICKNESS/2
-    slab = (WIDTH, DEPTH, WALL_THICKNESS)
-    box('floor', 'carpet', (WIDTH/2, DEPTH/2, -half_wall), slab, 0, link)
-    for side, sign in ((0, 1), (WIDTH, -1)):
-        box('end_wall', 'paint', (side-half_wall*sign, DEPTH/2, HEIGHT/2),
-            (WALL_THICKNESS, DEPTH, HEIGHT), 0, link)
-        box('skirting', 'trim', (side+.007*sign, DEPTH/2, .045), (.014, DEPTH, .09), link=link)
-    radius = WINDOW_WIDTH/2
-    for start, end in zip([0] + [x+radius for x in windows], [x-radius for x in windows] + [WIDTH]):
-        x = (start+end)/2
-        box('pier', 'paint', (x, DEPTH+half_wall, HEIGHT/2),
-            (end-start, WALL_THICKNESS, HEIGHT), 0, link)
 
 
 def export(folder, link, name, build, *args):

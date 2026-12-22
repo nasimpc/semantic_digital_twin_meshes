@@ -102,3 +102,6 @@ lamp and chair dimensions, architectural details, screen sizes and joint
 travel. The third small sofa sits about 850 mm from the divider so the
 cabinet doors can open. The room preserves the portable models' dimensions
 and travel limits. Wires and loose accessories are omitted.
+
+[Carpet and skirting](renders/carpet.png) ·
+[Sockets below the wall display](renders/sockets.png)

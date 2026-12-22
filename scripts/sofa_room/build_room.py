@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import displays
 import room_fixtures as fixtures
+import room_shell
 import windows
 from model import OBJECTS, ROOT, dump, numbers
 
@@ -71,7 +72,7 @@ def build():
         shutil.copyfile(ROOT / filename, ROOM / '_repository' / filename)
     robot = ET.Element('robot', name=ROOM.name)
     shell = ET.SubElement(robot, 'link', name='room')
-    fixtures.export(ROOM, shell, 'room', fixtures.shell, WINDOWS)
+    fixtures.export(ROOM, shell, 'room', room_shell.shell, WINDOWS)
     template = ET.Element('link')
     fixtures.export(ROOM, template, 'window', windows.window)
     for i, x in enumerate(WINDOWS, 1):

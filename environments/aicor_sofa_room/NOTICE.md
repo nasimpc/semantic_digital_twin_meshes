@@ -22,3 +22,8 @@ The semantic annotations have separate terms. The
 files to Yannick Schröder (© 2026) under the
 [BSD-3-Clause licence](_repository/LICENSE.txt). This bundle includes
 all seven files unchanged.
+
+The carpet, skirting and painted weave use procedural maps estimated from
+private views. The socket profiles and placements are estimates. The
+square faceplate uses the omitted doorway as an appearance reference.
+The carpet and socket previews are Cycles renders of the open room.
