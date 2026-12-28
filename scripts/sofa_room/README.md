@@ -1,5 +1,8 @@
 # AICOR sofa room
 
+See [delivery and visual review](delivery.md) for the public preview
+command, measured camera distances, verification results and limitations.
+
 For repeated edits, see [incremental builds and matched reviews](iteration.md).
 
 For the [wooden stool](wooden_stool.md), rebuild the oak mesh and both
@@ -34,7 +37,8 @@ divider's loader.
 `room_fixtures.py` generates the architectural meshes and collision shapes.
 The [displays](displays.md) and [window pairs](windows.md) have separate
 generators. These builds require no source photographs and preserve
-the hand-maintained environment README, provenance, measurements and previews.
+the environment README, provenance, measurements and existing previews.
+Run `preview.py` after assembly to refresh the environment images.
 
 `verify_room.py` loads a temporary standalone copy, moves each loose
 object in turn and checks its visuals and collision shapes. For each
@@ -104,8 +108,8 @@ backs. At 22.1 cm the seam lacks folds. At 26.1 cm the arm edge looks smooth
 and its piping is hard to distinguish. At 24.8 cm the metal support has a
 muted reflection. The window panels obscure the exterior and the carpet dots
 have much lower contrast. The open top and absent door-side wall are intentional.
-Use these captures as the baseline for visual changes. The older enclosed
-previews show a different layout.
+Use these captures as the baseline for visual changes. The public previews
+now show the finished open room under a brighter world.
 
 ### Large sofa review at `4fae062`
 

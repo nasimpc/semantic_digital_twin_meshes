@@ -9,6 +9,38 @@ Three pairs of tall windows line the opposite wall.
 
 ![Blue bench opposite the TV console and the freestanding television](renders/bench.png)
 
+[Robot at 29 cm](renders/robot.png) · [Both chairs](renders/chairs.png)
+
+## Open storage and surface details
+
+The three storage views show the **All → Open** preset. Look through
+the [lounge face](renders/open_divider.png) and the [bench face](renders/open_bench.png)
+of the divider. Its open side bays also have openings in the fixed
+collision model. The [TV console](renders/open_console.png) shows all
+three drawers extended above the two lowered doors. Plants and mugs
+are deferred. The aisle stays clear.
+
+Each distance below runs from the camera to the visible surface at
+the centre of the image. The previews use Cycles with Filmic in Blender
+3.6.23. A lit world and a single area light above the aisle supplement
+the lamp diffusers.
+
+| Detail | Distance |
+| --- | ---: |
+| [Large sofa cushion join](renders/seam.png) | 22.3 cm |
+| [Small sofa arm](renders/small_arm.png) | 25.5 cm |
+| [Wooden stool corner band](renders/stool.png) | 23.4 cm |
+| [Chair seat and frame](renders/chair.png) | 26.5 cm |
+| [Floor lamp diffuser](renders/lamp.png) | 27.1 cm |
+| [Shelving divider bench](renders/divider.png) | 24.8 cm |
+| [TV console drawer front](renders/console.png) | 28.4 cm |
+| [Wall display camera](renders/wall_display.png) | 24.6 cm |
+| [Television foot and bezel](renders/tv_display.png) | 25.8 cm |
+| [Window handles](renders/window_handles.png) | 21.5 cm |
+| [Window corner](renders/window_corner.png) | 23.7 cm |
+| [Carpet and skirting](renders/carpet.png) | 22.8 cm |
+| [Sockets and wall finish](renders/sockets.png) | 25.3 cm |
+
 ## Inspect in Blender
 
 Copy this whole folder with its [notices](NOTICE.md). Start with an empty

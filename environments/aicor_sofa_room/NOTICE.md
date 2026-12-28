@@ -5,8 +5,11 @@ placements, windows, screens and finishes are estimates based on
 private AICOR reference views. The textures are procedural. The two display
 close-ups were rendered in Blender from the open room. The metal coating
 and speaker grille maps are synthesised. Both screens reflect the scene
-at render time. The seating and bench overviews show the original enclosed
-layout. No reference photographs are included.
+at render time. All environment previews were rendered through the
+portable Blender loader with the top and aisle side open. The furniture
+notices describe the reference measurements used for the procedural
+leather, oak and other finishes. Both chairs use the accepted original
+chair mesh and materials. No reference photographs are included.
 
 The two window close-ups are Blender renders of the open room. The
 window frames and sills use generated colour, roughness and normal maps.

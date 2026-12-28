@@ -25,8 +25,7 @@ public previews pending. After assembly, refresh the
 "$BLENDER" -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/preview.py
 ```
 
-The original `before` and `after` pairs remain
-independent frozen comparisons.
+The original `before` and `after` pairs remain separate.
 
 For an offline comparison with original photographs in `heic_images/`,
 use Python with Pillow and pillow-heif. For example, run
@@ -43,7 +42,7 @@ measurements until the source, converter or decoded result changes.
 These are review aids. Changes to a photograph do not automatically
 alter the measured constants in the procedural materials.
 
-## Dependencies and handoff
+## Dependencies and public previews
 
 - The CLI checks source and output bytes and Blender build information.
   See `RECIPES` and the assembly inputs in `iterate.py` when adding
