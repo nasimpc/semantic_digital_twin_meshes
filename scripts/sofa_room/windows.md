@@ -58,8 +58,8 @@ zero shift and a 5 mm near clip. Coordinates are in room metres.
   The broad transom comparison led to a raised rim around each upper
   catch for the closer view.
 - From the side the frame corner is 24.7 cm away. The upper catch view
-  reaches the stile at 22.4 cm. The two public previews use the handle
-  from the side and the frame corner, rendered in the assembled room
+  reaches the stile at 22.4 cm. The two public previews use the frontal
+  **Handle** and **Frame corner** poses, rendered in the assembled room
   including the corrected divider opening and black rails.
 - In the front view the contact shadow under the large sofa was nearly
   unchanged. The centre seat picked up a slightly brighter reflection.

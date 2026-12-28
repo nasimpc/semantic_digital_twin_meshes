@@ -6,8 +6,12 @@ from pathlib import Path
 import bpy
 import numpy as np
 
+import surface_maps
+
 
 TILE_METRES = .256
+COLOUR = '171516'
+PIPING = '171517'
 ROUGHNESS = .366
 
 
@@ -69,22 +73,7 @@ def shared_maps(rgb, roughness):
 
 
 def upholstery(tree, shader, rgb, roughness):
-    def texture(name, values, *, colour=False):
-        h, w, _ = values.shape
-        image = bpy.data.images.new(name, w, h, alpha=False, is_data=not colour)
-        pixels = np.ones((h, w, 4), dtype=np.float32)
-        pixels[:, :, :3] = values
-        image.pixels.foreach_set(pixels.ravel())
-        image.pack()
-        tex = tree.nodes.new('ShaderNodeTexImage')
-        tex.image = image
-        return tex.outputs['Color']
-
     colour, normal, rough = shared_maps(rgb, roughness)
-    tree.links.new(texture('Hide', colour, colour=True), shader.inputs['Base Color'])
-    bump = tree.nodes.new('ShaderNodeNormalMap')
-    tree.links.new(texture('Embossing', normal), bump.inputs['Color'])
-    tree.links.new(bump.outputs['Normal'], shader.inputs['Normal'])
-    channels = tree.nodes.new('ShaderNodeSeparateColor')
-    tree.links.new(texture('Roughness', rough[:, :, None]), channels.inputs[0])
-    tree.links.new(channels.outputs[1], shader.inputs['Roughness'])
+    surface_maps.base_colour(tree, shader, 'Hide', colour)
+    surface_maps.normal_map(tree, shader, 'Embossing', normal)
+    surface_maps.finish_map(tree, shader, 'Roughness', rough[:, :, None])

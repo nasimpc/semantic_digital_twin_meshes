@@ -4,6 +4,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from sofa_assets import check_embedded_maps, load_glb
+
 
 OBJECTS = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room'
 
@@ -111,11 +113,7 @@ class SofaChecks:
 
     def test_upholstery_embeds_colour_grain_and_roughness(self):
         mesh = self.link.find('visual/geometry/mesh').get('filename')
-        with (self.folder / mesh).open('rb') as file:
-            file.seek(12)  # GLB header, followed by the JSON chunk.
-            length = int.from_bytes(file.read(4), 'little')
-            self.assertEqual(file.read(4), b'JSON')
-            gltf = json.loads(file.read(length))
+        gltf = load_glb(self.folder / mesh)
         for item in gltf['meshes']:
             for primitive in item['primitives']:
                 material = gltf['materials'][primitive['material']]
@@ -125,12 +123,7 @@ class SofaChecks:
                 self.assertIn('TEXCOORD_0', primitive['attributes'])
                 self.assertIn('normalTexture', material)
                 self.assertIn('metallicRoughnessTexture', pbr)
-                for slot in (pbr['baseColorTexture'], material['normalTexture'],
-                             pbr['metallicRoughnessTexture']):
-                    texture = gltf['textures'][slot['index']]
-                    image = gltf['images'][texture['source']]
-                    self.assertIn('bufferView', image)
-                    self.assertNotIn('uri', image)
+                check_embedded_maps(gltf, material)
                 return
         self.fail('No upholstery texture on the sofa')
 

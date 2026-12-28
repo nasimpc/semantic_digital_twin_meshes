@@ -192,8 +192,8 @@ master to include its GLB, documentation and previews.
 
 ### Sofa finishes
 
-Both masters use the colour in `model.py` and the shared roughness and
-physical texture scale in `leather.py`. A 256 mm tile stores 1024 samples
+Both masters share the colours, roughness and physical texture scale in
+`leather.py`. A 256 mm tile stores 1024 samples
 per side. The radial and angular amplitudes came from a locally measured
 512 × 300 pixel area of the large sofa arm. The strongest band was about
 0.45 cycles/mm. The scale estimate uses the arm dimensions in perspective.

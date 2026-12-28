@@ -1,5 +1,6 @@
 """Generate link-local, Z-up GLBs and corresponding fixed collision boxes."""
 import xml.etree.ElementTree as ET
+from math import pi
 
 import bmesh
 import bpy
@@ -26,7 +27,7 @@ def finish(name, rgb, rough=.6, metal=0):
     shader.inputs['Metallic'].default_value = metal
 
 
-def box(name, material, center, size, bevel=.002, link=None):
+def box(name, material, center, size, bevel=.002):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((*size, 1)))
     mesh = bpy.data.meshes.new(name)
@@ -44,9 +45,32 @@ def box(name, material, center, size, bevel=.002, link=None):
         edge.width, edge.segments = min(bevel, min(size)*.4), 3
         edge.harden_normals = True
         part.modifiers.new('Face normals', 'WEIGHTED_NORMAL')
-    if link is not None:
-        collision(link, name, center, size)
     return part
+
+
+def unwrap(mesh):
+    """Project the 32 mm coating tile onto the dominant plane of each face."""
+    uv = mesh.uv_layers.new().data
+    for face in mesh.polygons:
+        principal = max(range(3), key=lambda k: abs(face.normal[k]))
+        u, v = (k for k in range(3) if k != principal)
+        for i in face.loop_indices:
+            p = mesh.vertices[mesh.loops[i].vertex_index].co
+            uv[i].uv = p[u]/.032, p[v]/.032
+
+
+def cylinder(name, material, center, radius, depth, axis, sides, rim):
+    """Create a bevelled fixture cylinder using dimensions in mm."""
+    rotation = {'Y': (pi/2, 0, 0), 'Z': (0, 0, 0), 'X': (0, pi/2, 0)}[axis]
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=radius/1000, depth=depth/1000,
+                                       location=tuple(v/1000 for v in center), rotation=rotation)
+    obj = bpy.context.object
+    obj.name = name
+    obj.data.materials.append(bpy.data.materials[material])
+    for face in obj.data.polygons:
+        face.use_smooth = (len(face.vertices) == 4 and sides > 6)
+    bevel = obj.modifiers.new('Machined rim', 'BEVEL')
+    bevel.width, bevel.segments = rim/1000, 3
 
 
 def collision(link, name, center, size):

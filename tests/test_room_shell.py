@@ -1,25 +1,20 @@
 """Public room finishes in the portable environment."""
 import json
-import os
-import shutil
-import subprocess
-import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from sofa_assets import BLENDER, check_embedded_maps, inspect_copy, load_glb
+
 
 ROOM = Path(__file__).resolve().parents[1] / 'environments' / 'aicor_sofa_room'
-BLENDER = os.environ.get('BLENDER') or shutil.which('blender')
 
 
 class RoomShellTests(unittest.TestCase):
     def test_floor_wall_and_skirting_have_portable_surface_detail(self):
         model, = json.loads((ROOM / 'scene.json').read_text())['models']
         shell = ET.parse(ROOM / model['urdf']).find("link[@name='room']")
-        data = (ROOM / shell.find('visual/geometry/mesh').get('filename')).read_bytes()
-        length = int.from_bytes(data[12:16], 'little')
-        gltf = json.loads(data[20:20+length])
+        gltf = load_glb(ROOM / shell.find('visual/geometry/mesh').get('filename'))
 
         # Identify the exposed finishes by their location in the envelope.
         found = set()
@@ -42,24 +37,12 @@ class RoomShellTests(unittest.TestCase):
                 material = gltf['materials'][part['material']]
                 pbr = material['pbrMetallicRoughness']
                 self.assertIn('TEXCOORD_0', attrs, surface)
-                for slot in (pbr.get('baseColorTexture'), material.get('normalTexture'),
-                             pbr.get('metallicRoughnessTexture')):
-                    self.assertIsNotNone(slot, surface)
-                    texture = gltf['textures'][slot['index']]
-                    image = gltf['images'][texture['source']]
-                    self.assertIn('bufferView', image, surface)
-                    self.assertNotIn('uri', image, surface)
+                check_embedded_maps(gltf, material)
         self.assertEqual(found, {'floor', 'wall', 'skirting'})
 
     @unittest.skipUnless(BLENDER, 'set BLENDER to exercise the published loader')
     def test_sockets_and_floor_junction_in_standalone_copy(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = shutil.copytree(ROOM, Path(temp) / ROOM.name)
-            command = [BLENDER, '-b', '--factory-startup', '--python-exit-code', '1',
-                       '-P', str(Path(__file__).resolve())]
-            run = subprocess.run(command, cwd=path, text=True, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT)
-            self.assertEqual(run.returncode, 0, run.stdout[-12000:])
+        inspect_copy(ROOM, __file__)
 
 
 def inspect_shell():

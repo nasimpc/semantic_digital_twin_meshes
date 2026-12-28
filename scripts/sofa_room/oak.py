@@ -4,6 +4,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+import surface_maps
+
 # Width across the grain and length along it, in metres.
 BOARD = (.512, 1.024)
 END = (.320, .320)
@@ -80,28 +82,13 @@ def mapped_finish(name, rgb, height, roughness, span):
     tree = material.node_tree
     shader = tree.nodes.get('Principled BSDF')
 
-    def texture(label, data, colour=False):
-        h, w, _ = data.shape
-        image = bpy.data.images.new(f'{name} {label}', w, h, alpha=False, is_data=not colour)
-        pixels = np.ones((h, w, 4), dtype=np.float32)
-        pixels[:, :, :3] = data
-        image.pixels.foreach_set(pixels.ravel())
-        image.pack()
-        node = tree.nodes.new('ShaderNodeTexImage')
-        node.image = image
-        return node.outputs['Color']
-
     slopes = [(np.roll(height, 1, axis)-np.roll(height, -1, axis))*height.shape[axis]/(2000*length)
               for axis, length in zip((1, 0), span)]
     normal = np.stack([*slopes, np.ones_like(height)], axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    tree.links.new(texture('colour', rgb.clip(0, 1), True), shader.inputs['Base Color'])
-    channels = tree.nodes.new('ShaderNodeSeparateColor')
-    tree.links.new(texture('roughness', roughness[..., None]), channels.inputs[0])
-    tree.links.new(channels.outputs[1], shader.inputs['Roughness'])
-    bump = tree.nodes.new('ShaderNodeNormalMap')
-    tree.links.new(texture('normal', normal*.5+.5), bump.inputs['Color'])
-    tree.links.new(bump.outputs['Normal'], shader.inputs['Normal'])
+    surface_maps.base_colour(tree, shader, name+' colour', rgb.clip(0, 1))
+    surface_maps.finish_map(tree, shader, name+' roughness', roughness[..., None])
+    surface_maps.normal_map(tree, shader, name+' normal', normal*.5+.5)
     return material
 
 

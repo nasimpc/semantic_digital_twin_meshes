@@ -4,7 +4,8 @@ from math import pi
 import bpy
 import numpy as np
 
-from room_fixtures import box, collision, finish
+import surface_maps
+from room_fixtures import box, collision, cylinder, finish, unwrap
 
 
 def panel(name, material, center, size, radius=.5):
@@ -25,16 +26,6 @@ def cover(name, center, size, tint, roughness):
     panel('Cover glass', name, center, size)
 
 
-def unwrap(mesh):
-    uv = mesh.uv_layers.new()
-    for face in mesh.polygons:
-        principal = max(range(3), key=lambda i: abs(face.normal[i]))
-        u, v = [i for i in range(3) if i != principal]
-        for j in face.loop_indices:
-            p = mesh.vertices[mesh.loops[j].vertex_index].co
-            uv.data[j].uv = p[u]/.032, p[v]/.032
-
-
 def coating(name='Graphite'):
     # A 32 mm repeat, 8 samples/mm. Low relief of the stippled coating.
     n = 256
@@ -52,43 +43,18 @@ def coating(name='Graphite'):
     tree = material.node_tree
     shader = tree.nodes.get('Principled BSDF')
 
-    def texture(name, values, *, colour=False):
-        image = bpy.data.images.new(name, n, n, alpha=False, is_data=not colour)
-        pixels = np.ones((n, n, 4), dtype=np.float32)
-        pixels[:, :, :3] = values
-        image.pixels.foreach_set(pixels.ravel())
-        image.pack()
-        node = tree.nodes.new('ShaderNodeTexImage')
-        node.image = image
-        return node.outputs['Color']
-
     rgb = np.array(material.diffuse_color[:3])**(1/2.2)
-    colour = texture(name+' pigment', rgb*(1+tint*grain[:, :, None]), colour=True)
-    tree.links.new(colour, shader.inputs['Base Color'])
+    surface_maps.base_colour(tree, shader, name+' pigment', rgb*(1+tint*grain[:, :, None]))
     slopes = [relief*(np.roll(grain, 1, i) - np.roll(grain, -1, i)) for i in (1, 0)]
     normal = np.stack([*slopes, np.ones_like(grain)], axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    bump = tree.nodes.new('ShaderNodeNormalMap')
-    tree.links.new(texture(name+' relief', normal*.5+.5), bump.inputs['Color'])
-    tree.links.new(bump.outputs['Normal'], shader.inputs['Normal'])
+    surface_maps.normal_map(tree, shader, name+' relief', normal*.5+.5)
     surface = np.stack([np.ones_like(grain), sheen-.045*grain, .47+.012*grain], axis=2)
-    channels = tree.nodes.new('ShaderNodeSeparateColor')
-    tree.links.new(texture(name+' finish', surface), channels.inputs[0])
-    tree.links.new(channels.outputs[1], shader.inputs['Roughness'])
-    tree.links.new(channels.outputs[2], shader.inputs['Metallic'])
+    surface_maps.finish_map(tree, shader, name+' finish', surface)
 
 
 def disc(name, material, center, radius, depth, *, axis='Y', sides=48):
-    rotation = {'Y': (pi/2, 0, 0), 'Z': (0, 0, 0), 'X': (0, pi/2, 0)}[axis]
-    bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=radius/1000, depth=depth/1000,
-                                       location=tuple(v/1000 for v in center), rotation=rotation)
-    obj = bpy.context.object
-    obj.name = name
-    obj.data.materials.append(bpy.data.materials[material])
-    for face in obj.data.polygons:
-        face.use_smooth = (len(face.vertices) == 4 and sides > 6)
-    bevel = obj.modifiers.new('Machined rim', 'BEVEL')
-    bevel.width, bevel.segments = min(depth*.3, .45)/1000, 3
+    cylinder(name, material, center, radius, depth, axis, sides, min(.45, depth*.3))
 
 
 def bracket():

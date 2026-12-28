@@ -1,5 +1,6 @@
 """Capture the open room through the portable loader. Run in background Blender."""
 import argparse
+import hashlib
 import json
 import runpy
 import shutil
@@ -14,35 +15,10 @@ ROOT = Path(__file__).resolve().parents[2]
 ROOM = ROOT / 'environments' / 'aicor_sofa_room'
 
 
-def view(position, target, lens, reference, framing, *, portrait=False, near=.005, shift=0):
-    return dict(position=position, target=target, lens_mm=lens, near_m=near, shift_y=shift,
-                portrait=portrait, reference=reference + '.HEIC', framing=framing)
+# Read the camera records afresh even for equal-length edits in one second.
+CAMERAS = runpy.run_path(str(Path(__file__).with_name('cameras.py')))
+VIEWS = CAMERAS['VIEWS']
 
-
-VIEWS = {
-    'seating': view([5.02, .76, 1.48], [2.05, 3.2, 1.04], 25, 'sofa room2',
-                    'Looking past the small sofas. The open top replaces the white ceiling.'),
-    'tv': view([6.46, 1.22, 1.40], [6.68, 4.65, 1.13], 24, 'sofa room 13',
-               'Pulled back to include the bench and more of the TV console.', portrait=True),
-    'aisle': view([2.58, .86, 1.5], [6.6, 1.36, 1.01], 28, 'sofa_room10',
-                  'Looking along the divider toward the chairs. The door side is open on the right.',
-                  portrait=True),
-    'robot': view([4.94, 1.12, .29], [2.30, 3.52, .55], 23, 'sofa_room6',
-                  'Same approach at 29 cm. The small sofas obscure more of the stools.'),
-    'front': view([2.15, 2.12, 1.17], [2.15, 4.12, .58], 26, 'large_sofa4',
-                  'Straight on above the small sofas. The stools remain in the foreground.'),
-    'rear': view([2.15, 6.32, 1.34], [2.15, 4.4, 1.34], 27, 'large_sofa2',
-                 'Straight on with vertical lens shift. The camera looks through the window wall using a near clip.',
-                 near=1.52, shift=-.28),
-    'angle': view([4.04, 3.99, 1.51], [2.30, 4.14, .44], 26, 'large sofa5',
-                  'Looking down the cushions from the right arm, slightly farther back.', portrait=True),
-    'seam': view([1.84, 3.68, .592], [1.86, 3.82, .42], 35, 'large sofa5',
-                 'Close crop of the first seat join from the front instead of along the sofa.'),
-    'arm': view([3.25, 3.63, .855], [3.09, 3.81, .715], 35, 'large_sofa3',
-                'The near arm fills the frame. Looking down at its front corner.'),
-    'support': view([2.88, 3.54, .125], [2.9965, 3.76, .135], 23, 'large_sofa4',
-                    'Right front blade at floor level. The reference looks down from standing height.'),
-}
 
 # Locations and targets in room metres, power in watts, square size in metres.
 LIGHTS = [
@@ -107,16 +83,18 @@ def capture(folder, settings):
             if pose['portrait']:
                 width, height = height, width
             scene.render.resolution_x, scene.render.resolution_y = width, height
-            if pose.get('detail') or name in ('seam', 'arm', 'support', 'small_arm'):
+            # Baselines captured before subject checks still need the same probes.
+            subject = pose.get('subject', VIEWS.get(name, {}).get('subject'))
+            if subject:
                 graph = bpy.context.evaluated_depsgraph_get()
                 hit, point, _, _, obj, _ = scene.ray_cast(graph, camera.location, direction)
                 distance = (point - camera.location).length
                 if not hit or not .1 <= distance <= .3:
                     raise ValueError(f'{name} missed at 10–30 cm: {obj}, {distance} m')
-                if not pose.get('detail'):
-                    subject = 'small_sofa_1' if name == 'small_arm' else 'large_sofa_1'
-                    if obj not in bpy.data.objects[subject].children_recursive:
-                        raise ValueError(f'{name} missed the sofa: {obj}')
+                # Blender adds numeric suffixes for repeated imported nodes.
+                actual = f"{obj.parent.name}/{obj.name.split('.')[0]}" if obj.parent else obj.name
+                if actual != subject:
+                    raise ValueError(f'{name} expected {subject}, hit {actual}')
                 print(f'{name}: {obj.name} at {distance:.4f} m', flush=True)
                 pose['distance_m'] = round(distance, 5)
             scene.render.filepath = str(folder / f'{name}.png')
@@ -150,18 +128,15 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from refresh import refresh_views
 
-        settings['views'] = dict(VIEWS,
-            small_arm=view([1.135, 2.472, .872], [1.276, 2.316, .720], 35, 'small sofa3',
-                           'The first small sofa, looking over the outer arm.'),
-            small_rear=view([2.8, .71, 1.50], [2.8, 1.95, .50], 26, 'small sofa 1',
-                            'Behind the second small sofa.', portrait=True),
-            small_front=view([2.34, 3.10, 1.19], [3.90, 3.10, .455], 30, 'small sofa3',
-                             'Above the stools, looking at the third small sofa.', portrait=True),
-            console_gap=view([7.397, 2.561, .505], [7.58, 2.41, .405], 34, 'TV_self6',
-                             'Detail of the panel gap in the TV console.'))
-        # The divider screens this tight crop from the sofas. Keep the
-        # adjacent furniture, screens and all architectural dependencies.
-        controls = {'console_gap': ['tv_console', 'shelving_divider', 'chair', 'floor_lamp']}
+        settings['views'] = CAMERAS['CURRENT']
+        # The divider screens the seating only in this verified camera and
+        # layout. Use all masters after a camera, placement or anchor change.
+        check = hashlib.sha256(json.dumps(settings['views']['console_gap'], sort_keys=True).encode())
+        for filename in ('scene.json', 'trajectory.json', 'environment.urdf'):
+            check.update((ROOM / filename).read_bytes())
+        controls = {}
+        if check.hexdigest() == 'dac83f742bb7bd437f32c9dfd3c74e72e74cc49e72401f4dc4f69c3cd52c85ff':
+            controls['console_gap'] = ['tv_console', 'shelving_divider', 'chair', 'floor_lamp']
         refresh_views(folder, settings, capture, sources=[Path(__file__).resolve()], dependencies=controls)
         (folder / 'settings.json').write_text(json.dumps(settings, indent=2) + '\n')
         return

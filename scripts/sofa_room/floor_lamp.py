@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model import OBJECTS, clear
+import surface_maps
 
 
 # Millimetres throughout construction. Convert to metres at the mesh boundary.
@@ -24,29 +25,13 @@ def brushed(tree, shader, rgb, roughness, metallic):
         grain += np.roll(grain, offset, axis=0)
     grain = np.tanh(grain / grain.std() + .36*rng.standard_normal((n, n)))
 
-    def texture(name, values, *, colour=False):
-        image = bpy.data.images.new(name, n, n, alpha=False, is_data=not colour)
-        pixels = np.ones((n, n, 4), dtype=np.float32)
-        pixels[:, :, :3] = values
-        image.pixels.foreach_set(pixels.ravel())
-        image.pack()
-        node = tree.nodes.new('ShaderNodeTexImage')
-        node.image = image
-        return node.outputs['Color']
-
-    colour = texture('Satin silver', rgb*(1+.018*grain[:, :, None]), colour=True)
-    tree.links.new(colour, shader.inputs['Base Color'])
+    surface_maps.base_colour(tree, shader, 'Satin silver', rgb*(1+.018*grain[:, :, None]))
     slopes = [.009*(np.roll(grain, 1, i) - np.roll(grain, -1, i)) for i in (1, 0)]
     normal = np.stack([*slopes, np.ones_like(grain)], axis=2)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    bump = tree.nodes.new('ShaderNodeNormalMap')
-    tree.links.new(texture('Brushing', normal*.5+.5), bump.inputs['Color'])
-    tree.links.new(bump.outputs['Normal'], shader.inputs['Normal'])
+    surface_maps.normal_map(tree, shader, 'Brushing', normal*.5+.5)
     finish = np.stack([np.ones_like(grain), roughness-.016*grain, metallic+.008*grain], axis=2)
-    channels = tree.nodes.new('ShaderNodeSeparateColor')
-    tree.links.new(texture('Silver finish', finish), channels.inputs[0])
-    tree.links.new(channels.outputs[1], shader.inputs['Roughness'])
-    tree.links.new(channels.outputs[2], shader.inputs['Metallic'])
+    surface_maps.finish_map(tree, shader, 'Silver finish', finish)
 
 
 def finish(name, colour, roughness, metallic=0, *, grain=False, light=0):

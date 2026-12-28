@@ -30,3 +30,28 @@ on the existing opposite end wall, between the console and floor lamp,
 is an estimate. It is centred at Y 4.125 m and Z 255 mm and projects
 17 mm. The exact sections, contacts and fasteners are estimates.
 Both fittings are visual only and carry no cables.
+
+## Second-angle review
+
+These six additional views used the isolated room loader and the
+[public preview lighting and sampling](delivery.md) in Blender 3.6.23.
+Positions and targets are in room metres. Distances are centre-ray hits.
+
+| Surface | Position | Target | Lens (mm) | Distance (cm) |
+| --- | --- | --- | ---: | ---: |
+| Carpet | 0.162, 2.685, 0.132 | 0.061, 2.56, 0 | 32 | 20.8 |
+| Skirting | 0.167, 2.676, 0.092 | 0.014, 2.56, 0.057 | 31 | 19.5 |
+| Three sockets | 0.249, 2.846, 0.14 | 0.04, 2.95, 0.175 | 29 | 25.2 |
+| Wall covering | 0.111, 3.151, 0.214 | 0, 3.001, 0.224 | 55 | 18.7 |
+| Square socket | 7.819, 4.027, 0.294 | 7.983, 4.125, 0.255 | 45 | 20.6 |
+| Square socket, reverse | 7.858, 4.215, 0.222 | 7.983, 4.125, 0.255 | 46 | 16.9 |
+
+The reverse angle shows irregular tufts continuing at the same pitch
+across the darker skirting, a narrow binding highlight and continuous
+floor contact. The sockets sit flush against the wall with recessed
+contacts. Highlights move across the silver bezel. No stretched weave,
+clipping or detached parts were visible. Compared with the room and
+furniture photographs the open room looks lighter and cooler, with
+softer shadows. Denoising softens the weave and leaves faint specks by
+the square socket. The photographs cannot confirm its exact position
+or profile. These stills do not establish temporal stability.

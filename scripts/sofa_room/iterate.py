@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from package_room import package
+from studio import SHOTS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -23,14 +24,6 @@ RECIPES = {
     'floor_lamp': 'floor_lamp model',
     'shelving_divider': 'shelving_divider cabinet oak panels',
     'tv_console': 'tv_console cabinet oak',
-}
-
-PREVIEWS = {
-    **dict.fromkeys(SOFAS, 'rest rear'),
-    'wooden_stool': 'rest underside',
-    'floor_lamp': 'rest underside',
-    'shelving_divider': 'rest bench window_end aisle_end open bench_open',
-    'tv_console': 'rest open',
 }
 
 
@@ -69,9 +62,11 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     version = subprocess.check_output([BLENDER, '--version'], text=True).split('build c flags')[0]
 
-    def refresh(name, inputs, outputs, run):
+    def refresh(name, inputs, outputs, run, *, shots=None):
         stamp = CACHE / (name + '.json')
         key = dict(version=version, inputs=fingerprint(inputs))
+        if shots:
+            key['shots'] = json.dumps(shots)
         if stamp.exists() and json.loads(stamp.read_text()) == dict(key, outputs=fingerprint(outputs)):
             print('Reuse', name, flush=True)
             return
@@ -84,7 +79,7 @@ def main():
 
     for kind, recipe in RECIPES.items():
         folder = OBJECTS / kind
-        inputs = [HERE / (name + '.py') for name in recipe.split()]
+        inputs = [HERE / (name + '.py') for name in recipe.split()] + [HERE / 'surface_maps.py']
         if kind in SOFAS:
             outputs = [folder / path for path in
                        (f'assets/{kind}.glb', 'model.urdf', 'semantics.json', 'load_in_blender.py')]
@@ -99,12 +94,13 @@ def main():
         if not (args.meshes_only or args.draft):
             inputs = [HERE / 'render.py', HERE / 'model.py', folder / 'load_in_blender.py',
                       folder / 'semantics.json', folder / 'model.urdf', *meshes(folder)]
-            outputs = [folder / 'renders' / f'{shot}.png' for shot in PREVIEWS[kind].split()]
-            refresh(kind + '_previews', inputs, outputs, lambda: blender('render', kind, export=False))
+            outputs = [folder / 'renders' / f'{shot}.png' for shot in SHOTS[kind]]
+            refresh(kind + '_previews', inputs, outputs, lambda: blender('render', kind, export=False),
+                    shots=SHOTS[kind])
 
     for kind in (*RECIPES, 'chair'):
         package(kind)
-    sources = 'build_room package_room model room_fixtures displays windows room_shell oak cabinet'
+    sources = 'build_room package_room model room_fixtures displays windows room_shell oak cabinet surface_maps'
     inputs = [HERE / (name + '.py') for name in sources.split()]
     inputs += [OBJECTS / kind / 'model.urdf' for kind in (*RECIPES, 'chair')]
     inputs += [OBJECTS / 'shelving_divider/load_in_blender.py', ROOT / 'NOTICE.md', ROOT / 'LICENSE.txt']

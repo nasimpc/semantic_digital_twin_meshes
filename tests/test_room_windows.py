@@ -4,6 +4,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from sofa_assets import check_embedded_maps, load_glb
+
 
 ROOM = Path(__file__).resolve().parents[1] / 'environments' / 'aicor_sofa_room'
 
@@ -16,9 +18,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(len(windows), 3)
         masters = {link.find('visual/geometry/mesh').get('filename') for link in windows}
         self.assertEqual(len(masters), 1)
-        data = (ROOM / masters.pop()).read_bytes()
-        length = int.from_bytes(data[12:16], 'little')
-        self.gltf = json.loads(data[20:20+length])
+        self.gltf = load_glb(ROOM / masters.pop())
 
     def test_both_lower_panes_and_transoms_transmit_light(self):
         openings = set()
@@ -58,11 +58,6 @@ class WindowTests(unittest.TestCase):
                     if 'baseColorTexture' not in pbr:
                         continue
                     self.assertIn('TEXCOORD_0', attrs)
-                    for slot in (pbr['baseColorTexture'], material['normalTexture'],
-                                 pbr['metallicRoughnessTexture']):
-                        texture = self.gltf['textures'][slot['index']]
-                        image = self.gltf['images'][texture['source']]
-                        self.assertIn('bufferView', image)
-                        self.assertNotIn('uri', image)
+                    check_embedded_maps(self.gltf, material)
                     return
         self.fail('No textured sill across the opening')

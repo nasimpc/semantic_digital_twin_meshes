@@ -23,13 +23,14 @@ python3 -m unittest discover -s tests
 
 For the public images alone run just the `preview.py` command. It loads a
 temporary copy through the published loader, measures detail distances
-along the camera axis and uses the grouped Open preset for both divider
+along the camera axis, checks each hit against the expected part and
+its parent, and uses the grouped Open preset for both divider
 views and the console interior. It checks dependencies and PNG hashes on
 repeat runs. Add `-- --draft` to write 320 × 240 one-sample trials to
 `.sofa-room-review/public/`. Keep the entire review folder private.
 
 The public cameras use a 36 mm sensor, zero shift and the poses and lenses
-in [preview.py](preview.py) and [review.py](review.py). Cycles at 960 × 720
+in [cameras.py](cameras.py). Cycles at 960 × 720
 uses four samples, denoising, seed 13, Filmic, no contrast look, exposure
 0 and gamma 1. World RGB (0.85, 0.96, 1.1) and the 235 W aisle light
 leave the glazing bright while preserving the sash edges. The earlier
@@ -63,7 +64,8 @@ exterior leave less detail in screen and window reflections.
   over the dark panels. The [window](windows.md) pairs reveal rails
   beyond the handles. The background is the lit world. The [wall and
   carpet](room_shell.md) comparison shows pile and dots continuing up
-  the skirting. The square outlet location is estimated.
+  the skirting. The reverse angles show the binding highlight and
+  recessed socket contacts. The square outlet location is estimated.
 - The close views showed no obvious stretched grain, distracting texture
   seams, unsupported parts or clipping. Identical repeated meshes and
   the regular dot grid remain visible. Exact wear and hardware sections

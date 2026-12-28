@@ -4,6 +4,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from sofa_assets import check_embedded_maps, load_glb
+
 
 ROOM = Path(__file__).resolve().parents[1] / 'environments' / 'aicor_sofa_room'
 
@@ -12,9 +14,7 @@ def display(name):
     model, = json.loads((ROOM / 'scene.json').read_text())['models']
     robot = ET.parse(ROOM / model['urdf'])
     mesh = robot.find(f"link[@name='{name}']/visual/geometry/mesh")
-    data = (ROOM / mesh.get('filename')).read_bytes()
-    length = int.from_bytes(data[12:16], 'little')
-    return json.loads(data[20:20+length])
+    return load_glb(ROOM / mesh.get('filename'))
 
 
 def surfaces(gltf):
@@ -52,10 +52,5 @@ class DisplayTests(unittest.TestCase):
                         continue
                     textured = True
                     self.assertIn('TEXCOORD_0', attrs)
-                    for slot in (pbr['baseColorTexture'], material['normalTexture'],
-                                 pbr['metallicRoughnessTexture']):
-                        texture = gltf['textures'][slot['index']]
-                        image = gltf['images'][texture['source']]
-                        self.assertIn('bufferView', image)
-                        self.assertNotIn('uri', image)
+                    check_embedded_maps(gltf, material)
                 self.assertTrue(textured, f'No textured finish on {name}')

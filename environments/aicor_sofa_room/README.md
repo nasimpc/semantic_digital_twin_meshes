@@ -29,7 +29,7 @@ the lamp diffusers.
 | --- | ---: |
 | [Large sofa cushion join](renders/seam.png) | 22.3 cm |
 | [Small sofa arm](renders/small_arm.png) | 25.5 cm |
-| [Wooden stool corner band](renders/stool.png) | 23.4 cm |
+| [Wooden stool corner band](renders/stool.png) | 24.1 cm |
 | [Chair seat and frame](renders/chair.png) | 26.5 cm |
 | [Floor lamp diffuser](renders/lamp.png) | 27.1 cm |
 | [Shelving divider bench](renders/divider.png) | 24.8 cm |

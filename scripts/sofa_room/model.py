@@ -9,7 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from leather import ROUGHNESS, upholstery
+import leather
 from panels import panel
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,7 +18,7 @@ LOADER = Path(__file__).with_name('load_in_blender.py')
 
 # sRGB, roughness, metallic and effective bulk density in kg/m³ (including voids).
 FINISH = {
-    'leather': ('171516', ROUGHNESS, 0, 85), 'piping': ('171517', .38, 0, 80),
+    'leather': (leather.COLOUR, leather.ROUGHNESS, 0, 85), 'piping': (leather.PIPING, .38, 0, 80),
     'chrome': ('d8dadd', .135, .97, 3200), 'rubber': ('bebdb5', .56, 0, 1000),
 }
 
@@ -36,7 +36,7 @@ def material(name):
     shader.inputs['Roughness'].default_value = roughness
     shader.inputs['Metallic'].default_value = metal
     if name == 'leather':
-        upholstery(mat.node_tree, shader, rgb, roughness)
+        leather.upholstery(mat.node_tree, shader, rgb, roughness)
     return mat
 
 

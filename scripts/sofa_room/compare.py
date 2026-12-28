@@ -46,13 +46,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def analyse(photo, decoded):
-    stamp = decoded.with_suffix('.json')
+def analyse(photo, cache):
     key = [digest(photo), digest(Path(__file__)), PIL.__version__, pillow_heif.__version__]
+    # Old sheets must keep displaying the exact reference they measured.
+    identity = hashlib.sha256(json.dumps(key).encode()).hexdigest()
+    decoded = cache / f'{identity}.png'
+    stamp = decoded.with_suffix('.json')
     if decoded.exists() and stamp.exists():
         record = json.loads(stamp.read_text())
         if record['key'] == key and record['image'] == digest(decoded):
-            return record['summary']
+            return decoded, record['summary']
     with Image.open(photo) as source:
         image = ImageOps.exif_transpose(source)
         image.save(decoded)
@@ -60,7 +63,7 @@ def analyse(photo, decoded):
         summary = (f'{image.width} × {image.height} · mean luminance {stats.mean[0]:.1f}/255'
                    f' · standard deviation {stats.stddev[0]:.1f}')
     stamp.write_text(json.dumps(dict(key=key, image=digest(decoded), summary=summary)))
-    return summary
+    return decoded, summary
 
 
 def main():
@@ -80,10 +83,10 @@ def main():
     references = {}
     for name, view in settings['views'].items():
         photo = PHOTOS / view['reference']
-        decoded = cache / (photo.stem + '.png')
         if photo not in references:
-            references[photo] = analyse(photo, decoded)
-        panels = [panel(f'{photo.name} · {references[photo]}', '../references/' + decoded.name)]
+            references[photo] = analyse(photo, cache)
+        decoded, summary = references[photo]
+        panels = [panel(f'{photo.name} · {summary}', '../references/' + decoded.name)]
         for stage in stages:
             panels.append(panel(stage.title(), f'{stage}/{name}.png'))
         distance = f" · {100 * view['distance_m']:.1f} cm" if 'distance_m' in view else ''

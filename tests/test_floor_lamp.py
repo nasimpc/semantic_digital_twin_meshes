@@ -1,8 +1,9 @@
 """Appearance delivered through the floor lamp's portable URDF."""
-import json
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from sofa_assets import check_embedded_maps, load_glb
 
 
 LAMP = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'floor_lamp'
@@ -11,9 +12,7 @@ LAMP = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'floor_la
 class FloorLampAppearanceTests(unittest.TestCase):
     def setUp(self):
         mesh = ET.parse(LAMP / 'model.urdf').find('link/visual/geometry/mesh')
-        glb = (LAMP / mesh.get('filename')).read_bytes()
-        length = int.from_bytes(glb[12:16], 'little')
-        self.gltf = json.loads(glb[20:20+length])
+        self.gltf = load_glb(LAMP / mesh.get('filename'))
 
     def test_satin_metal_embeds_colour_normal_and_finish_maps(self):
         for mesh in self.gltf['meshes']:
@@ -23,12 +22,7 @@ class FloorLampAppearanceTests(unittest.TestCase):
                 if 'metallicRoughnessTexture' not in pbr or pbr.get('metallicFactor', 1) < .5:
                     continue
                 self.assertIn('TEXCOORD_0', part['attributes'])
-                for slot in (pbr['baseColorTexture'], material['normalTexture'],
-                             pbr['metallicRoughnessTexture']):
-                    texture = self.gltf['textures'][slot['index']]
-                    image = self.gltf['images'][texture['source']]
-                    self.assertIn('bufferView', image)
-                    self.assertNotIn('uri', image)
+                check_embedded_maps(self.gltf, material)
                 return
         self.fail('No metallic finish with embedded texture maps on the lamp')
 

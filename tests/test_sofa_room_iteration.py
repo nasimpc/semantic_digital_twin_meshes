@@ -1,6 +1,8 @@
 """Exercise the local authoring CLI in a disposable checkout."""
 import hashlib
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,18 +42,20 @@ class IterationTests(unittest.TestCase):
             before = build(shared_maps=True)
             self.assertEqual(build(), before)
             finish = root / 'scripts/sofa_room/leather.py'
-            original = finish.stat()
-            finish.write_text(finish.read_text().replace('ROUGHNESS = .366', 'ROUGHNESS = .398'))
-            os.utime(finish, ns=(original.st_atime_ns, original.st_mtime_ns))
-            after = build(shared_maps=True)
-            expected = set()
-            for kind in ('large_sofa', 'small_sofa'):
-                master = Path(f'objects/sofa_room/{kind}/assets/{kind}.glb')
-                bundled = 'environments/aicor_sofa_room' / master
-                self.assertNotEqual(before[master][0], after[master][0])
-                self.assertEqual(after[master][0], after[bundled][0])
-                expected.update([master, bundled])
-            self.assertEqual({p for p in before if before[p] != after[p]}, expected)
+            for old, new in (('ROUGHNESS = .366', 'ROUGHNESS = .398'), ('171516', '231a18')):
+                original = finish.stat()
+                finish.write_text(finish.read_text().replace(old, new))
+                os.utime(finish, ns=(original.st_atime_ns, original.st_mtime_ns))
+                after = build(shared_maps=True)
+                expected = set()
+                for kind in ('large_sofa', 'small_sofa'):
+                    master = Path(f'objects/sofa_room/{kind}/assets/{kind}.glb')
+                    bundled = 'environments/aicor_sofa_room' / master
+                    self.assertNotEqual(before[master][0], after[master][0])
+                    self.assertEqual(after[master][0], after[bundled][0])
+                    expected.update([master, bundled])
+                self.assertEqual({p for p in before if before[p] != after[p]}, expected)
+                before = after
 
     def test_room_refresh_keeps_unrelated_detail_and_repairs_missing_view(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -78,8 +82,32 @@ class IterationTests(unittest.TestCase):
             self.assertEqual(changed['console_gap'], before['console_gap'])
             (current / 'robot.png').unlink()
             fixed = capture()
-            self.assertGreater(fixed.pop('robot'), changed.pop('robot'))
-            self.assertEqual(fixed, changed)
+            self.assertGreater(fixed['robot'], changed['robot'])
+            self.assertEqual(fixed, dict(changed, robot=fixed['robot']))
+
+            cameras = root / 'scripts/sofa_room/cameras.py'
+            original = cameras.read_text()
+            cameras.write_text(original.replace('7.397', '7.396'))
+            shifted = capture()
+            self.assertGreater(shifted['console_gap'], fixed['console_gap'])
+            self.assertEqual(shifted, dict(fixed, console_gap=shifted['console_gap']))
+
+            # A stool in front of the console now contributes to the crop.
+            cameras.write_text(original)
+            room = root / 'environments/aicor_sofa_room'
+            scene = room / 'scene.json'
+            layout = json.loads(scene.read_text())
+            stool = next(o for o in layout['objects'] if o['id'] == 'wooden_stool_1')
+            stool['spawn'][:2] = [7.35, 2.40]
+            scene.write_text(json.dumps(layout))
+            poses = room / 'trajectory.json'
+            trajectory = json.loads(poses.read_text())
+            trajectory['objects'][0][stool['id']] = stool['spawn']
+            poses.write_text(json.dumps(trajectory))
+            moved = capture()
+            model = room / stool['urdf']
+            model.write_text(model.read_text() + '\n')
+            self.assertGreater(capture()['console_gap'], moved['console_gap'])
 
 
 class ComparisonTests(unittest.TestCase):
@@ -101,22 +129,64 @@ class ComparisonTests(unittest.TestCase):
             (folder / 'settings.json').write_text(
                 '{"blender":"3.6","transform":"Filmic","views":{"angle":'
                 '{"reference":"sample.HEIC","framing":"angle","lens_mm":26}}}')
-            image = root / '.sofa-room-review/references/sample.png'
+            pair = folder.parent / 'before'
+            shutil.copytree(folder, pair)
 
-            def compare():
-                run = subprocess.run([sys.executable, script, '--draft', '--current'],
+            def reference(sheet):
+                return folder.parent / re.search(r'<img [^>]*src="([^"]+)"', sheet).group(1)
+
+            def compare(current=True):
+                flags = ['--current'] if current else []
+                run = subprocess.run([sys.executable, script, '--draft', *flags],
                                      cwd=root, capture_output=True, text=True)
                 self.assertEqual(run.returncode, 0, run.stderr)
-                return (folder.parent / 'current.html').read_text()
+                return (folder.parent / ('current.html' if current else 'index.html')).read_text()
 
             Image.new('RGB', (160, 90), 'black').save(photo, format='PNG')
             original = photo.stat()
-            self.assertIn('160 × 90', compare())
+            archive = compare(current=False)
+            image = reference(archive)
+            self.assertIn('160 × 90', archive)
             before = image.stat().st_mtime_ns
             compare()
             self.assertEqual(before, image.stat().st_mtime_ns)
             Image.new('RGB', (180, 90), 'white').save(photo, format='PNG')
             os.utime(photo, ns=(original.st_atime_ns, original.st_mtime_ns))
-            self.assertIn('180 × 90', compare())
-            with Image.open(image) as decoded:
+            latest = compare()
+            self.assertIn('180 × 90', latest)
+            with Image.open(reference((folder.parent / 'index.html').read_text())) as decoded:
+                self.assertEqual(decoded.size, (160, 90))
+                self.assertEqual(decoded.getpixel((0, 0)), (0, 0, 0))
+            with Image.open(reference(latest)) as decoded:
                 self.assertEqual(decoded.size, (180, 90))
+
+
+class PackagingTests(unittest.TestCase):
+    def test_retire_only_previous_unmodified_package_outputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            scripts = root / 'scripts/sofa_room'
+            shutil.copytree(ROOT / 'scripts/sofa_room', scripts)
+            folder = Path('objects/sofa_room/floor_lamp')
+            source = root / folder
+            bundle = root / 'environments/aicor_sofa_room' / folder
+            shutil.copytree(ROOT / folder, source)
+
+            def package():
+                subprocess.run([sys.executable, '-c', "from package_room import package; package('floor_lamp')"],
+                               cwd=scripts, check=True)
+
+            old = ('renders/old.png', 'assets/old.glb', 'load_old_in_blender.py', 'renders/edited.png')
+            for path in old:
+                (source / path).write_bytes(b'old')
+            package()
+            (bundle / 'renders/edited.png').write_bytes(b'local edits')
+            (bundle / 'renders/personal.png').write_bytes(b'personal')
+            for path in old:
+                (source / path).rename(source / path.replace('old', 'new').replace('edited', 'other'))
+            package()
+            for path in old[:3]:
+                self.assertFalse((bundle / path).exists())
+                self.assertEqual((bundle / path.replace('old', 'new')).read_bytes(), b'old')
+            self.assertEqual((bundle / 'renders/edited.png').read_bytes(), b'local edits')
+            self.assertEqual((bundle / 'renders/personal.png').read_bytes(), b'personal')

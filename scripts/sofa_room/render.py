@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
 from model import OBJECTS, clear
+from studio import SHOTS
 
 
 def aim(obj, point):
@@ -87,52 +88,45 @@ def preview(folder):
         light.data.size = size*scale
         aim(light, (0, 0, h/2))
 
-    def shot(name, location, target, span):
-        camera.data.type = 'ORTHO'
-        camera.data.ortho_scale = span
-        camera.location = location
+    center = Vector((0, 0, h*.49))
+    span = max(w*1.17+d*.5, h*1.46+d*.5)
+    camera.data.type = 'ORTHO'
+    for name, shot in SHOTS[folder.name].items():
+        target = shot.get('target', center)
+        pose = shot.get('pose')
+        if pose == 'open':
+            bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN')
+        elif pose == 'side':
+            # Lay the stool on one side to see the open underside and glides.
+            root = bpy.data.objects[folder.name]
+            root.rotation_euler.x = -pi/2
+            root.location.z = d/2
+            target = (0, h*.49, d/2)
+        elif pose == 'drawers':
+            check_drawers(folder, surfaces, scene, depsgraph)
+        if 'resolution' in shot:
+            scene.render.resolution_x, scene.render.resolution_y = shot['resolution']
+        camera.data.ortho_scale = shot.get('span', span)
+        camera.location = (center + Vector(shot['offset'])*scale if 'offset' in shot
+                           else shot['location'])
         aim(camera, target)
         scene.render.filepath = str(folder / 'renders' / (name + '.png'))
         bpy.ops.render.render(write_still=True)
 
-    target = Vector((0, 0, h*.49))
-    span = max(w*1.17+d*.5, h*1.46+d*.5)
-    if folder.name == 'floor_lamp':
-        scene.render.resolution_x, scene.render.resolution_y = 840, 1200
-        shot('rest', (1.1, -3.2, 1.55), target, 2.26)
-        scene.render.resolution_x, scene.render.resolution_y = 1120, 720
-        shot('underside', (.78, -1.45, 1.02), (0, 0, 1.81), .89)
-    else:
-        shot('rest', target + Vector((.81, -2.5, 1.05))*scale, target, span)
-    if folder.name == 'shelving_divider':
-        shot('bench', target + Vector((1.36, 2.45, .93))*scale, target, span)
-        shot('window_end', target + Vector((-2.5, -1.26, .48))*scale, target, 3.01)
-        shot('aisle_end', target + Vector((2.5, 1.53, .49))*scale, target, 3.01)
-        bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN')
-        shot('open', target + Vector((-.69, -2.6, .75))*scale, target, span)
-        shot('bench_open', target + Vector((.82, 2.5, .99))*scale, target, span)
-    if folder.name.endswith('_sofa'):
-        shot('rear', target + Vector((-.97, 2.5, .61))*scale, target, span)
-    elif folder.name == 'wooden_stool':
-        # Lay the stool on one side to see the open underside and glides.
-        root = bpy.data.objects[folder.name]
-        root.rotation_euler.x = -pi/2
-        root.location.z = d/2
-        shot('underside', (.21, -1.32, .91), (0, h*.49, d/2), .685)
-    elif folder.name == 'tv_console':
-        bpy.context.window_manager.aicor_sofa_room_opening = 1.
-        for surface in surfaces:
-            if surface['frame'] == folder.name:
-                continue
-            frame = bpy.data.objects[surface['frame']+'_joint'].matrix_world
-            x0, x1, y0, y1 = surface['bounds']
-            for x in (x0+.002, (x0+x1)/2, x1-.002):
-                for y in (y0+.002, (y0+y1)/2, y1-.002):
-                    contact = frame @ Vector((x, y, surface['height']))
-                    start = contact + Vector((0, 0, .04))
-                    hit, pos, *_ = scene.ray_cast(depsgraph, start, (0, 0, -1))
-                    assert hit and (pos-contact).length < .001, (surface['name'], pos)
-        shot('open', (-.92, -3.4, 1.99), (0, -.16, .26), span)
+
+def check_drawers(folder, surfaces, scene, depsgraph):
+    bpy.context.window_manager.aicor_sofa_room_opening = 1.
+    for surface in surfaces:
+        if surface['frame'] == folder.name:
+            continue
+        frame = bpy.data.objects[surface['frame']+'_joint'].matrix_world
+        x0, x1, y0, y1 = surface['bounds']
+        for x in (x0+.002, (x0+x1)/2, x1-.002):
+            for y in (y0+.002, (y0+y1)/2, y1-.002):
+                contact = frame @ Vector((x, y, surface['height']))
+                start = contact + Vector((0, 0, .04))
+                hit, pos, *_ = scene.ray_cast(depsgraph, start, (0, 0, -1))
+                assert hit and (pos-contact).length < .001, (surface['name'], pos)
 
 
 for name in sys.argv[sys.argv.index('--')+1:]:

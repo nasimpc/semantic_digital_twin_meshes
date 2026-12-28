@@ -1,34 +1,29 @@
 """Inspect the TV console through the portable GLBs and published loader."""
-import json
-import os
-import shutil
-import subprocess
-import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from sofa_assets import BLENDER, check_embedded_maps, inspect_copy, load_glb
 
-CONSOLE = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'tv_console'
-BLENDER = os.getenv('BLENDER') or shutil.which('blender')
+
+ROOT = Path(__file__).resolve().parents[1]
+CONSOLE = ROOT / 'objects/sofa_room/tv_console'
+ROOM = ROOT / 'environments/aicor_sofa_room'
 
 
 class TVConsoleTests(unittest.TestCase):
     @unittest.skipUnless(BLENDER, 'set BLENDER to exercise the published loader')
     def test_drawer_interiors_and_retracting_door_stays_in_standalone_copy(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = shutil.copytree(CONSOLE, Path(temp) / CONSOLE.name)
-            command = [BLENDER, '-b', '--factory-startup', '--python-exit-code', '1',
-                       '-P', str(Path(__file__).resolve())]
-            run = subprocess.run(command, cwd=path, text=True, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT)
-            self.assertEqual(run.returncode, 0, run.stdout[-1200:])
+        inspect_copy(CONSOLE, __file__)
+
+    @unittest.skipUnless(BLENDER, 'set BLENDER to exercise the room loader')
+    def test_retracting_door_stays_in_assembled_room(self):
+        inspect_copy(ROOM, __file__)
 
     def test_cabinet_and_each_front_embed_their_surface_finish(self):
         for link in ET.parse(CONSOLE / 'model.urdf').iter('link'):
             path = CONSOLE / link.find('visual/geometry/mesh').get('filename')
-            blob = path.read_bytes()
-            gltf = json.loads(blob[20:20+int.from_bytes(blob[12:16], 'little')])
+            gltf = load_glb(path)
             mapped = False
             for mesh in gltf['meshes']:
                 for part in mesh['primitives']:
@@ -38,24 +33,22 @@ class TVConsoleTests(unittest.TestCase):
                         continue
                     mapped = True
                     self.assertIn('TEXCOORD_0', part['attributes'])
-                    for slot in (pbr['baseColorTexture'], material['normalTexture'],
-                                 pbr['metallicRoughnessTexture']):
-                        image = gltf['images'][gltf['textures'][slot['index']]['source']]
-                        self.assertIn('bufferView', image, path.name)
-                        self.assertNotIn('uri', image, path.name)
+                    check_embedded_maps(gltf, material)
             self.assertTrue(mapped, path.name)
 
 
 def inspect_console():
     import bpy
     import runpy
-    from mathutils import Vector
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     runpy.run_path('load_in_blender.py', run_name='__main__')
     manager = bpy.context.window_manager
     scene = bpy.context.scene
     graph = bpy.context.evaluated_depsgraph_get()
+    if Path('scene.json').exists():
+        inspect_stays(manager, scene, graph)
+        return
     # The round black rail runs ahead of the inset top and over each drawer.
     for x in (-.8, 0, .8):
         hit, point, *_ = scene.ray_cast(graph, (x, -.2, .590), (0, 1, 0))
@@ -80,23 +73,33 @@ def inspect_console():
                 hit, point, *_ = scene.ray_cast(graph, (x+dx, y, .49), (0, 0, -1))
                 assert hit and abs(point.z-.435) < .001, (side, point)
         manager.aicor_sofa_room_opening = 0.
+    inspect_stays(manager, scene, graph)
+
+
+def inspect_stays(manager, scene, graph):
+    from mathutils import Vector
+
     # Sight across both stays at several points between their attachments.
     # Check every degree, including the first few mm of pay-out.
     for side, x in (('left', -.8), ('right', .8)):
         name = f'tv_console_{side}_flap_joint'
+        joint = scene.objects[name]
+        base = joint.parent.matrix_world
+        rotation = base.to_3x3()
         manager.aicor_sofa_room_pose_target = name
         for step in range(91):
             manager.aicor_sofa_room_opening = step/90
             for sign in (-1, 1):
                 # The hinge barrel stays concentric with the pivot.
-                hit, pos, *_ = scene.ray_cast(graph, (x+sign*.35, -.177, .045), (0, 0, 1))
-                assert hit and abs(pos.z-.051) < .001, (side, sign, step, pos)
-                eye = scene.objects[name].matrix_world @ Vector((sign*.381, .0223, .132))
-                outlet = Vector((x+sign*.3814, -.131, .212))
+                hit, pos, *_ = scene.ray_cast(graph, base @ Vector((x+sign*.35, -.177, .045)),
+                                             rotation @ Vector((0, 0, 1)))
+                assert hit and abs((base.inverted() @ pos).z-.051) < .001, (side, sign, step, pos)
+                eye = joint.matrix_world @ Vector((sign*.381, .0223, .132))
+                outlet = base @ Vector((x+sign*.3814, -.131, .212))
                 for t in (.15, .55, .86):
                     point = eye.lerp(outlet, t)
-                    start = point - Vector((sign*.012, 0, 0))
-                    hit, pos, *_ = scene.ray_cast(graph, start, (sign, 0, 0), distance=.012)
+                    direction = rotation @ Vector((sign, 0, 0))
+                    hit, pos, *_ = scene.ray_cast(graph, point-.012*direction, direction, distance=.012)
                     assert hit and (point-pos).length < .001, (side, sign, step, t, pos)
         manager.aicor_sofa_room_opening = 0.
 

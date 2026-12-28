@@ -1,40 +1,24 @@
 """Inspect the portable stool without the authoring files."""
-import json
 import math
-import os
 import struct
-import shutil
-import subprocess
-import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from sofa_assets import BLENDER, check_embedded_maps, inspect_copy, load_glb
+
 
 STOOL = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'wooden_stool'
-BLENDER = os.environ.get('BLENDER') or shutil.which('blender')
 
 
 class StoolFinishTests(unittest.TestCase):
     @unittest.skipUnless(BLENDER, 'set BLENDER to exercise the published loader')
     def test_visible_hardware_and_underside_in_standalone_copy(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = shutil.copytree(STOOL, Path(temp) / STOOL.name)
-            command = [BLENDER, '-b', '--factory-startup', '--python-exit-code', '1',
-                       '-P', str(Path(__file__).resolve())]
-            run = subprocess.run(command, cwd=path, text=True, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT)
-            self.assertEqual(run.returncode, 0, run.stdout[-1200:])
+        inspect_copy(STOOL, __file__)
 
     def setUp(self):
         mesh = ET.parse(STOOL / 'model.urdf').find('link/visual/geometry/mesh')
-        with (STOOL / mesh.attrib['filename']).open('rb') as asset:
-            asset.seek(12)
-            length = int.from_bytes(asset.read(4), 'little')
-            self.assertEqual(asset.read(4), b'JSON')
-            self.model = json.loads(asset.read(length))
-            asset.seek(8, 1)
-            self.binary = asset.read()
+        self.model, self.binary = load_glb(STOOL / mesh.attrib['filename'], binary=True)
 
     def test_exported_normals_are_finite(self):
         for mesh in self.model['meshes']:
@@ -57,13 +41,7 @@ class StoolFinishTests(unittest.TestCase):
                 if 'baseColorTexture' not in pbr:
                     continue
                 self.assertIn('TEXCOORD_0', part['attributes'])
-                for channel in (pbr['baseColorTexture'], pbr['metallicRoughnessTexture'],
-                                material['normalTexture']):
-                    source = model['textures'][channel['index']]['source']
-                    image = model['images'][source]
-                    self.assertIn('bufferView', image)
-                    self.assertNotIn('uri', image)
-                colours.add(model['textures'][pbr['baseColorTexture']['index']]['source'])
+                colours.add(check_embedded_maps(model, material))
         self.assertGreaterEqual(len(colours), 2)
 
 

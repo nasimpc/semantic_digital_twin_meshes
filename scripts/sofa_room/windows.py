@@ -7,7 +7,7 @@ import numpy as np
 
 from cabinet import turned
 from oak import field, mapped_finish
-from room_fixtures import HEIGHT, WALL_THICKNESS, WINDOW_WIDTH, box, collision, finish
+from room_fixtures import HEIGHT, WALL_THICKNESS, WINDOW_WIDTH, box, collision, cylinder, finish, unwrap
 
 
 def powder_coat():
@@ -16,16 +16,6 @@ def powder_coat():
     grain = np.tanh(np.random.default_rng(42).standard_normal((256, 256)))
     colour = np.array([.907, .897, .873])+.012*grain[..., None]
     mapped_finish('Enamel', colour, .0045*grain, .34+.03*grain, (.032, .032))
-
-
-def unwrap(mesh):
-    uv = mesh.uv_layers.new().data
-    for face in mesh.polygons:
-        principal = max(range(3), key=lambda k: abs(face.normal[k]))
-        u, v = (k for k in range(3) if k != principal)
-        for i in face.loop_indices:
-            p = mesh.vertices[mesh.loops[i].vertex_index].co
-            uv[i].uv = p[u]/.032, p[v]/.032
 
 
 def sill(link):
@@ -101,16 +91,7 @@ def mitre(name, material, x, z, height, profile, radius):
 
 
 def pin(name, material, center, radius, length, *, axis='Z'):
-    rotation = {'Y': (pi/2, 0, 0), 'Z': (0, 0, 0), 'X': (0, pi/2, 0)}[axis]
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=radius/1000, depth=length/1000,
-                                       location=tuple(v/1000 for v in center), rotation=rotation)
-    obj = bpy.context.object
-    obj.name = name
-    obj.data.materials.append(bpy.data.materials[material])
-    for face in obj.data.polygons:
-        face.use_smooth = len(face.vertices) == 4
-    bevel = obj.modifiers.new('Edge radius', 'BEVEL')
-    bevel.width, bevel.segments = min(.4, length*.2)/1000, 3
+    cylinder(name, material, center, radius, length, axis, 40, min(.4, length*.2))
 
 
 def sash(x, z, height):

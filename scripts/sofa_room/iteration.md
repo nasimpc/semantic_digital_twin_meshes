@@ -39,8 +39,10 @@ a full review. Click to inspect native pixels. The first use of each
 photo stores a full-size oriented image and its dimensions, mean and
 standard deviation of 8-bit grayscale values. The sheet reuses those
 measurements until the source, converter or decoded result changes.
-These are review aids. Changes to a photograph do not automatically
-alter the measured constants in the procedural materials.
+Each version of a photo and converter has a distinct file name so
+archived sheets retain their original reference pixels. Keep the shared
+`references/` folder beside the archived runs. Changes to a photograph
+do not automatically alter the measured constants in the procedural materials.
 
 ## Dependencies and public previews
 
@@ -52,11 +54,19 @@ alter the measured constants in the procedural materials.
   masters. The standalone preview key includes the exported meshes,
   loader, metadata and rendering code. The packaging step copies only
   changed bytes and rewrites the repository link in the bundled notice.
+  It records the copied GLBs, PNGs and loaders under
+  `.sofa-room-review/packages/`. Keep this record between builds so a
+  rename retires the old copy. Untracked and locally edited retired
+  files are left in place. Check them before distributing a bundle.
 - `review.py -- current` can refresh an already assembled room directly.
   The room key includes fixtures, poses, loader, camera, lights, sampling,
   render code, furniture inputs and the previous PNG digest. Wide views
   include indirect and reflected contributions. Only the tight console
-  gap excludes the seating behind the divider.
+  gap excludes the seating behind the divider, and only with the
+  verified camera, scene, trajectory and environment URDF. A change to
+  any of those inputs restores all furniture dependencies for the crop.
+  Edit room camera records in `cameras.py` and standalone shots in
+  `studio.py`. Each room camera has its own cache entry.
 - The public preview command also uses `refresh_views`. All furniture
   can contribute reflections and indirect light, so every room preview
   depends on all seven masters. Opening states are part of each camera
