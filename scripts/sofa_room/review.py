@@ -61,6 +61,7 @@ def aim(obj, pose):
 
 def setup(scene, settings):
     scene.render.engine = 'CYCLES'
+    scene.render.use_persistent_data = settings.get('persistent', False)
     scene.cycles.samples = settings['samples']
     scene.cycles.seed = settings['seed']
     scene.cycles.use_adaptive_sampling = False
@@ -92,7 +93,12 @@ def capture(folder, settings):
         scene = bpy.context.scene
         setup(scene, settings)
         camera = scene.camera
+        opened = False
         for name, pose in settings['views'].items():
+            if opened != pose.get('opened', False):
+                opened = pose.get('opened', False)
+                bpy.context.window_manager.aicor_sofa_room_pose_target = 'ALL'
+                bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN' if opened else 'CLOSED')
             direction = aim(camera, pose)
             camera.data.lens = pose['lens_mm']
             camera.data.shift_y = pose['shift_y']
@@ -101,14 +107,17 @@ def capture(folder, settings):
             if pose['portrait']:
                 width, height = height, width
             scene.render.resolution_x, scene.render.resolution_y = width, height
-            if name in ('seam', 'arm', 'support', 'small_arm'):
-                subject = 'small_sofa_1' if name == 'small_arm' else 'large_sofa_1'
-                sofa = set(bpy.data.objects[subject].children_recursive)
+            if pose.get('detail') or name in ('seam', 'arm', 'support', 'small_arm'):
                 graph = bpy.context.evaluated_depsgraph_get()
                 hit, point, _, _, obj, _ = scene.ray_cast(graph, camera.location, direction)
                 distance = (point - camera.location).length
-                if not hit or obj not in sofa or not .1 <= distance <= .3:
-                    raise ValueError(f'{name} missed the sofa at 10–30 cm: {obj}, {distance} m')
+                if not hit or not .1 <= distance <= .3:
+                    raise ValueError(f'{name} missed at 10–30 cm: {obj}, {distance} m')
+                if not pose.get('detail'):
+                    subject = 'small_sofa_1' if name == 'small_arm' else 'large_sofa_1'
+                    if obj not in bpy.data.objects[subject].children_recursive:
+                        raise ValueError(f'{name} missed the sofa: {obj}')
+                print(f'{name}: {obj.name} at {distance:.4f} m', flush=True)
                 pose['distance_m'] = round(distance, 5)
             scene.render.filepath = str(folder / f'{name}.png')
             bpy.ops.render.render(write_still=True)

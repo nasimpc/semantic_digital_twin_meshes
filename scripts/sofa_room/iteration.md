@@ -18,8 +18,14 @@ rotated for portraits. For a full review run without flags. This also
 refreshes affected public master previews and their bundled copies.
 Use `--skip-review` for the masters, previews and assembly alone.
 `--meshes-only` skips all renders. Both that option and `--draft` leave
-public previews pending. Run the separate environment preview command
-for delivery under #26. The original `before` and `after` pairs remain
+public previews pending. After assembly, refresh the
+[public room previews](delivery.md) separately.
+
+```sh
+"$BLENDER" -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/preview.py
+```
+
+The original `before` and `after` pairs remain
 independent frozen comparisons.
 
 For an offline comparison with original photographs in `heic_images/`,
@@ -52,15 +58,10 @@ alter the measured constants in the procedural materials.
   render code, furniture inputs and the previous PNG digest. Wide views
   include indirect and reflected contributions. Only the tight console
   gap excludes the seating behind the divider.
-- For #26 call `refresh.refresh_views(folder, settings, capture, sources=[...])`
-  with an absolute output folder under this checkout and the rendering
-  scripts as absolute paths. Include Blender version, lighting, poses,
-  joint states and a `views` dictionary in settings. The callback receives
-  a temporary folder and settings containing just the views to render.
-  Write one PNG named for each view. The function returns the refreshed
-  names. Only restrict `dependencies` to a list of furniture types per
-  view after checking that the excluded types cannot affect the shot.
-  Keep private references and comparisons separate from public renders.
+- The public preview command also uses `refresh_views`. All furniture
+  can contribute reflections and indirect light, so every room preview
+  depends on all seven masters. Opening states are part of each camera
+  record. The draft and delivery sets use separate caches.
 - Keep the entire ignored `.sofa-room-review/` tree local. Run one
   authoring command at a time per checkout. To start over, move
   `.sofa-room-review/iteration/` aside. No photo or cache is required
