@@ -18,6 +18,10 @@ class TVConsoleTests(unittest.TestCase):
     def test_retracting_door_stays_in_assembled_room(self):
         inspect_copy(ROOM, __file__)
 
+    @unittest.skipUnless(BLENDER, 'set BLENDER to check drawer and flap clearances')
+    def test_drawer_and_flap_clearance_throughout_travel(self):
+        inspect_copy(CONSOLE, Path(__file__).with_name('verify_storage.py'))
+
     def test_cabinet_and_each_front_embed_their_surface_finish(self):
         for link in ET.parse(CONSOLE / 'model.urdf').iter('link'):
             path = CONSOLE / link.find('visual/geometry/mesh').get('filename')

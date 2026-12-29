@@ -1,18 +1,11 @@
 """Sweep the imported visual triangles inside either standalone cabinet."""
 import runpy
-import shutil
-import sys
-import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
-
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from room_paths import OBJECTS
 
 
 class Part:
@@ -93,6 +86,4 @@ def verify(folder):
 
 
 if __name__ == '__main__':
-    for kind in sys.argv[sys.argv.index('--')+1:]:
-        with tempfile.TemporaryDirectory() as temp:
-            verify(shutil.copytree(OBJECTS / kind, Path(temp) / kind))
+    verify(Path.cwd())

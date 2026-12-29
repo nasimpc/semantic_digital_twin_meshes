@@ -1,4 +1,4 @@
-"""Paths shared by the room builders and the incremental build command."""
+"""Paths shared by the room builders."""
 from pathlib import Path
 
 

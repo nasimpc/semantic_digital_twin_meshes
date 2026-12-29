@@ -95,6 +95,10 @@ class DividerTests(unittest.TestCase):
     def test_loaded_supports_and_fittings_with_all_doors_open(self):
         inspect_copy(DIVIDER, __file__)
 
+    @unittest.skipUnless(BLENDER, 'set BLENDER to check door clearances')
+    def test_door_clearance_throughout_travel(self):
+        inspect_copy(DIVIDER, Path(__file__).with_name('verify_storage.py'))
+
 
 def inspect_divider():
     import bpy

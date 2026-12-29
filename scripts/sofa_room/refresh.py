@@ -1,4 +1,4 @@
-"""Reuse individual room captures across local review and preview runs."""
+"""Reuse individual room captures across public preview runs."""
 import hashlib
 import json
 import tempfile
@@ -15,13 +15,10 @@ def digest(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def refresh_views(folder, settings, capture, *, sources=(), dependencies=None):
+def refresh_views(folder, settings, capture, *, sources=()):
     """Render stale PNGs together. Keep stamps and measured poses outside the bundle.
 
-    A dependencies entry lists all contributing furniture types for one view.
-    Unknown views depend on everything. Room geometry, poses, lights, loaders
-    and fixtures are always included. capture receives a folder and settings
-    containing only the affected views and may annotate those poses in place.
+    Every asset can affect reflections and indirect lighting in every view.
     """
     folder.mkdir(parents=True, exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -34,16 +31,12 @@ def refresh_views(folder, settings, capture, *, sources=(), dependencies=None):
     for path in ROOM.rglob('*'):
         if path.suffix not in ('.glb', '.urdf', '.json', '.py'):
             continue
-        rel = path.relative_to(ROOM)
-        kind = rel.parts[2] if rel.parts[:2] == ('objects', 'sofa_room') else 'room'
-        assets.setdefault(kind, {})[str(rel)] = digest(path)
+        assets[str(path.relative_to(ROOM))] = digest(path)
 
     records = {}
     changed = {}
     for name, pose in settings['views'].items():
-        kinds = (dependencies or {}).get(name, assets.keys())
-        inputs = {kind: assets[kind] for kind in {'room', *kinds}}
-        data = json.dumps([common, inputs, pose], sort_keys=True).encode()
+        data = json.dumps([common, assets, pose], sort_keys=True).encode()
         key = hashlib.sha256(data).hexdigest()
         previous = old.get(name, {})
         image = folder / f'{name}.png'

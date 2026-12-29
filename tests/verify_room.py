@@ -1,16 +1,12 @@
 """Exercise the published Blender controls from a standalone copy."""
 import json
 import runpy
-import shutil
-import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
-
-ROOM = Path(__file__).resolve().parents[2] / 'environments' / 'aicor_sofa_room'
 
 
 def bounds(parts):
@@ -254,5 +250,5 @@ def verify(folder):
     verify_joints(robot, controls, collisions, fixed[-1])
 
 
-with tempfile.TemporaryDirectory() as temp:
-    verify(shutil.copytree(ROOM, Path(temp) / 'standalone'))
+if __name__ == '__main__':
+    verify(Path.cwd())

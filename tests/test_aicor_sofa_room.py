@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from sofa_assets import OBJECTS, ROOM
+from sofa_assets import BLENDER, OBJECTS, ROOM, inspect_copy
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,6 +18,10 @@ def vector(element, key):
 
 
 class SofaRoomTests(unittest.TestCase):
+    @unittest.skipUnless(BLENDER, 'set BLENDER to exercise the room loader')
+    def test_room_poses_mobility_and_collisions(self):
+        inspect_copy(ROOM, Path(__file__).with_name('verify_room.py'))
+
     def setUp(self):
         self.scene = json.loads((ROOM / 'scene.json').read_text())
         self.model, = self.scene['models']

@@ -1,4 +1,4 @@
-"""blender -b -t 4 --python-exit-code 1 -P scripts/sofa_room/build.py -- [asset ...]"""
+"""blender -b -t 1 --python-exit-code 1 -P scripts/sofa_room/build.py -- [asset ...]"""
 import sys
 from pathlib import Path
 

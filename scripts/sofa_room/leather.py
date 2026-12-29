@@ -1,9 +1,4 @@
 """Reconstruct the embossed black hide from measured grain statistics."""
-import hashlib
-import os
-from pathlib import Path
-
-import bpy
 import numpy as np
 
 import surface_maps
@@ -48,32 +43,8 @@ def grain_maps(rgb, roughness):
     return colour, normal*.5+.5, rough
 
 
-def shared_maps(rgb, roughness):
-    # The authoring CLI enables this cache only for incremental builds.
-    if not os.environ.get('AICOR_CACHE_LEATHER'):
-        return grain_maps(rgb, roughness)
-    source = Path(__file__).resolve()
-    cache = source.parents[2] / '.sofa-room-review/iteration'
-    cache.mkdir(parents=True, exist_ok=True)
-    inputs = (rgb.tolist(), roughness, np.__version__, bpy.app.version_string)
-    key = hashlib.sha256(source.read_bytes() + repr(inputs).encode()).hexdigest()
-    path = cache / 'leather.npz'
-    stamp = path.with_suffix('.txt')
-    if stamp.exists() and path.exists():
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if stamp.read_text() == key + digest:
-            print('Reuse leather maps')
-            with np.load(path, allow_pickle=False) as data:
-                return data['colour'], data['normal'], data['rough']
-    print('Build leather maps')
-    colour, normal, rough = grain_maps(rgb, roughness)
-    np.savez(path, colour=colour, normal=normal, rough=rough)
-    stamp.write_text(key + hashlib.sha256(path.read_bytes()).hexdigest())
-    return colour, normal, rough
-
-
 def upholstery(tree, shader, rgb, roughness):
-    colour, normal, rough = shared_maps(rgb, roughness)
+    colour, normal, rough = grain_maps(rgb, roughness)
     surface_maps.base_colour(tree, shader, 'Hide', colour)
     surface_maps.normal_map(tree, shader, 'Embossing', normal)
     surface_maps.finish_map(tree, shader, 'Roughness', rough[:, :, None])
