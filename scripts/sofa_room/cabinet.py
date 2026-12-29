@@ -1,5 +1,4 @@
 """Common cabinet parts. Dimensions are millimetres in the URDF link frame."""
-from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import bpy
@@ -7,6 +6,7 @@ import numpy as np
 from mathutils import Vector
 
 import oak
+from room_paths import OBJECTS
 
 
 LACQUER_TILE = (.192, .192)
@@ -57,7 +57,7 @@ def boxes(link):
 def build(kind, author):
     """Build one GLB per link, retaining generated maps between exports."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    folder = Path(__file__).resolve().parents[2] / 'objects' / 'sofa_room' / kind
+    folder = OBJECTS / kind
     robot = ET.parse(folder / 'model.urdf')
     for link in robot.iter('link'):
         for obj in list(bpy.data.objects):

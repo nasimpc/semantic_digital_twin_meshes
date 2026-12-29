@@ -8,7 +8,8 @@ checkout, photos, network or cache.
 ## Reproduce the delivery
 
 Use a fresh checkout for a clean build. Keep the approved chair and the
-source URDFs, documentation, notices and semantics of the seven masters.
+source URDFs, documentation, notices and semantics of the seven models
+in `environments/aicor_sofa_room/objects/sofa_room/`.
 Set `BLENDER` to an executable on your system. Run from the repository root.
 
 ```sh
@@ -83,11 +84,11 @@ versions remain unverified.
   reached their subjects at 21.5–28.4 cm.
 - A clean rebuild regenerated six masters and the fixtures. All 27 bundled
   GLBs reproduced byte for byte with single-thread exports. Default
-  threading changed some vertex normals or triangle order. The meshes
-  matched the standalone masters, with 100 embedded images across the
-  bundle and no external buffers. Local links, rights records, semantics,
-  notices, metres and Z-up passed the portable checks. Resource validation
-  passed for 216 URDFs, 248 JSON files and 1,429 local references.
+  threading changed some vertex normals or triangle order. The bundle
+  contains 100 embedded images and no external buffers. Local links,
+  rights records, semantics, notices, metres and Z-up passed the portable
+  checks. With one furniture copy per type, resource validation passed
+  for 209 URDFs, 234 JSON files and 1,399 local references.
 - The loader preserved the 8 × 4.95 × 3 m open envelope, three window
   pairs, both screens and the clear aisle. All 12 loose poses moved and
   restored independently with linked repeats, solid and wireframe

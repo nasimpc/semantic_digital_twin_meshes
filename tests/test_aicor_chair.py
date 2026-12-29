@@ -1,11 +1,11 @@
 import json
 import unittest
 import xml.etree.ElementTree as ET
-from pathlib import Path
+
+from sofa_assets import OBJECTS
 
 
-ROOT = Path(__file__).resolve().parents[1]
-CHAIR_FOLDER = ROOT / "objects" / "sofa_room" / "chair"
+CHAIR_FOLDER = OBJECTS / 'chair'
 
 
 def xyz(element, key):

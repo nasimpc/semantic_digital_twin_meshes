@@ -8,9 +8,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from sofa_assets import OBJECTS, ROOM
 
 ROOT = Path(__file__).resolve().parents[1]
-ROOM = ROOT / 'environments' / 'aicor_sofa_room'
 
 
 def vector(element, key):
@@ -71,14 +71,13 @@ class SofaRoomTests(unittest.TestCase):
         poses = {}
         for obj in furniture:
             kind = obj['type']
-            source = ROOT / 'objects' / 'sofa_room' / kind
             urdf = ROOM / obj['urdf']
-            self.assertEqual(urdf.read_bytes(), (source / 'model.urdf').read_bytes())
+            self.assertEqual(urdf, OBJECTS / kind / 'model.urdf')
             link, = ET.parse(urdf).findall('link')
             self.assertIsNone(self.robot.find(f"link[@name='{link.get('name')}']"))
             mesh = link.find('visual/geometry/mesh').get('filename')
             self.assertEqual(urdf.parent / mesh, ROOM / obj['mesh'])
-            self.assertEqual((ROOM / obj['mesh']).read_bytes(), (source / mesh).read_bytes())
+            self.assertTrue((ROOM / obj['mesh']).is_file())
             x, y, z, qx, qy, qz, qw = obj['spawn']
             self.assertEqual((z, qx, qy), (0, 0, 0))
             self.assertAlmostEqual(math.hypot(qz, qw), 1)
@@ -108,7 +107,7 @@ class SofaRoomTests(unittest.TestCase):
             origin = fixed[kind].find('origin')
             self.assertAlmostEqual(vector(origin, 'rpy')[2], -math.pi/2)
             self.assertEqual(vector(origin, 'xyz')[2], 0)
-            source = ET.parse(ROOT / 'objects' / 'sofa_room' / kind / 'model.urdf')
+            source = ET.parse(OBJECTS / kind / 'model.urdf')
             self.assertEqual(len(source.findall('joint')), count)
             for original in source.findall('joint'):
                 name = original.get('name')
@@ -130,8 +129,7 @@ class SofaRoomTests(unittest.TestCase):
         folders = {Path(obj['semantics']).parent
                    for obj in self.scene['objects'] + self.scene['storage']}
         for folder in folders:
-            readme = folder / 'README.md'
-            self.assertEqual((ROOM / readme).read_bytes(), (ROOT / readme).read_bytes())
+            self.assertTrue((ROOM / folder / 'README.md').is_file(), folder)
 
         for document in ROOM.rglob('*.md'):
             for link in re.findall(r'\]\(([^)]+)\)', document.read_text()):
@@ -143,7 +141,7 @@ class SofaRoomTests(unittest.TestCase):
                                 f'{document.relative_to(ROOM)} links to {link}')
 
     def test_chair_notice_links_to_the_repository_licence_scope(self):
-        chair = ROOM / 'objects' / 'sofa_room' / 'chair'
+        chair = OBJECTS / 'chair'
         link, = re.findall(r'\[repository notice\]\(([^)]+)\)', (chair / 'NOTICE.md').read_text())
         repository = (chair / link).resolve()
         self.assertEqual(repository.read_bytes(), (ROOT / 'NOTICE.md').read_bytes())
@@ -167,14 +165,10 @@ class SofaRoomTests(unittest.TestCase):
             self.assertIn(credit, provenance)
         for obj in self.scene['objects'] + self.scene['storage']:
             semantics = ROOM / obj['semantics']
-            original = ROOT / semantics.relative_to(ROOM)
-            self.assertEqual(local(semantics), original.read_bytes())
-            self.assertEqual(local(semantics.with_name('rights.json')),
-                             original.with_name('rights.json').read_bytes())
+            self.assertEqual(semantics, OBJECTS / obj.get('type', obj.get('body')) / 'semantics.json')
+            self.assertTrue(json.loads(local(semantics)))
             notice(semantics.parent)
         for mesh in self.robot.iter('mesh'):
             path = Path(mesh.get('filename'))
             data = local(ROOM / path)
             self.assertEqual(data[:4], b'glTF')
-            if path.parts[0] == 'objects':
-                self.assertEqual(data, (ROOT / path).read_bytes())

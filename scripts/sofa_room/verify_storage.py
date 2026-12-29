@@ -11,7 +11,8 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 
-OBJECTS = Path(__file__).resolve().parents[2] / 'objects' / 'sofa_room'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from room_paths import OBJECTS
 
 
 class Part:

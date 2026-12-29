@@ -1,9 +1,9 @@
 # Incremental room review
 
-Run in a working copy with the seven masters present. Set `BLENDER` to
+Run in a working copy with the seven bundled models present. Set `BLENDER` to
 the Blender executable if it is outside PATH. Start the cache **before**
-editing. The first run regenerates all six authored masters and the
-fixtures. The accepted chair is copied as supplied.
+editing. The first run regenerates six furniture models and the fixtures
+in place. The approved chair is supplied with the room.
 
 ```sh
 python3 scripts/sofa_room/iterate.py --draft
@@ -15,8 +15,8 @@ Open `.sofa-room-review/draft/current/` to inspect the latest set. Each
 run loads a temporary standalone copy through the published loader when
 a room capture is needed. The draft uses one Cycles sample at 320 × 240,
 rotated for portraits. For a full review run without flags. This also
-refreshes affected public master previews and their bundled copies.
-Use `--skip-review` for the masters, previews and assembly alone.
+refreshes affected furniture previews in the bundle.
+Use `--skip-review` for the models, previews and assembly alone.
 `--meshes-only` skips all renders. Both that option and `--draft` leave
 public previews pending. After assembly, refresh the
 [public room previews](delivery.md) separately.
@@ -52,12 +52,9 @@ do not automatically alter the measured constants in the procedural materials.
   reach the stool, both cabinets and the architectural finishes.
   The private leather cache shares one set of arrays between the two
   masters. The standalone preview key includes the exported meshes,
-  loader, metadata and rendering code. The packaging step copies only
-  changed bytes and rewrites the repository link in the bundled notice.
-  It records the copied GLBs, PNGs and loaders under
-  `.sofa-room-review/packages/`. Keep this record between builds so a
-  rename retires the old copy. Untracked and locally edited retired
-  files are left in place. Check them before distributing a bundle.
+  loader, metadata and rendering code. All furniture outputs live under
+  `environments/aicor_sofa_room/objects/sofa_room/`. The assembly reads the
+  URDFs there and references the same meshes in the room.
 - `review.py -- current` can refresh an already assembled room directly.
   The room key includes fixtures, poses, loader, camera, lights, sampling,
   render code, furniture inputs and the previous PNG digest. Wide views
@@ -86,8 +83,8 @@ do not automatically alter the measured constants in the procedural materials.
    to restore the accepted finish. Run the draft command in each copy,
    adding `--no-reuse` in the clean one. This requires a fresh cache
    directory and disables sharing the maps even within that run.
-3. Compare the room settings, decoded RGB pixels, standalone and
-   bundled GLBs, URDFs, semantic files and placements. Check the
+3. Compare the room settings, decoded RGB pixels, bundled GLBs,
+   URDFs, semantic files and placements. Check the
    seating and robot views, rear and front framing, grain at the
    arms, cushion join and reflection on the blade. Keep the same model,
    lighting, cameras and criteria across both reviews. Count builds
@@ -99,6 +96,10 @@ do not automatically alter the measured constants in the procedural materials.
    captures, logs and transcripts out of the bundle and issue.
 
 ## Measured draft comparison
+
+This measurement predates the move to a single copy of each model in
+the room. The file counts and timings below describe the earlier layout
+with separate standalone and bundled copies.
 
 The test used Blender 3.6.23 on the open room with the completed windows
 and shell, one export thread, Filmic, seed 13 and the unchanged lights and

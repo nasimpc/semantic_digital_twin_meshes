@@ -3,12 +3,10 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from sofa_assets import BLENDER, check_embedded_maps, inspect_copy, load_glb
+from sofa_assets import BLENDER, OBJECTS, ROOM, check_embedded_maps, inspect_copy, load_glb
 
 
-ROOT = Path(__file__).resolve().parents[1]
-CONSOLE = ROOT / 'objects/sofa_room/tv_console'
-ROOM = ROOT / 'environments/aicor_sofa_room'
+CONSOLE = OBJECTS / 'tv_console'
 
 
 class TVConsoleTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 # Floor lamp
 
 Rebuild from the repository root with Blender 3.6.23. The first command
-reads the [lamp URDF](../../objects/sofa_room/floor_lamp/model.urdf) and
+reads the [lamp URDF](../../environments/aicor_sofa_room/objects/sofa_room/floor_lamp/model.urdf) and
 replaces only the visual GLB. It needs no previous GLB, photos or cache.
 The render command checks the imported envelope and the gap between the
 rods at three heights, then refreshes both standalone previews.
@@ -38,7 +38,7 @@ Camera and target coordinates are in room metres.
 | Foot | 0.69, 4.28, 0.116 | 0.45, 4.40, 0.019 | 24 |
 
 For the unlit pass, change only the two
-[emission strengths](../../objects/sofa_room/floor_lamp/README.md#light-and-materials).
+[emission strengths](../../environments/aicor_sofa_room/objects/sofa_room/floor_lamp/README.md#light-and-materials).
 The source photos show the lamps switched on. The unlit pass and the
 view above the lens check the material response without a matching photo.
 

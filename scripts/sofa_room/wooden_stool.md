@@ -2,7 +2,7 @@
 
 From the repository root, rebuild the visual mesh, render it through
 the standalone Blender loader, then [assemble and verify the room](README.md#assemble-the-environment).
-Only the two generator scripts and the [stool URDF](../../objects/sofa_room/wooden_stool/model.urdf)
+Only the two generator scripts and the [stool URDF](../../environments/aicor_sofa_room/objects/sofa_room/wooden_stool/model.urdf)
 are needed to regenerate the GLB. The URDF supplies dimensions and the
 output path. The previews and tests also use the published portable model.
 

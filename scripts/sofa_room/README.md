@@ -17,7 +17,7 @@ door stays and the camera settings for inspecting the assembled cabinet.
 ## Assemble the environment
 
 From the repository root, run the following commands with the seven
-portable objects already present under `objects/sofa_room/`. The room
+portable objects under `environments/aicor_sofa_room/objects/sofa_room/`. The room
 assembly and inspection have been verified with Blender 3.6.23.
 
 ```sh
@@ -27,12 +27,12 @@ python3 scripts/validate_resources.py
 blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/verify_room.py
 ```
 
-`build_room.py` sets the starting poses and copies the seven models
-with their documentation, previews, loaders, semantics and notices into
-[the bundle](../../environments/aicor_sofa_room/README.md). It copies
-the repository notice and licence to `_repository/` and updates the
-bundled chair notice to point there. The scene uses the shelving
-divider's loader.
+The [room bundle](../../environments/aicor_sofa_room/README.md) holds
+the only copy of each furniture model. The generators write directly to
+those folders. `build_room.py` sets the starting poses, incorporates the
+two storage URDFs into `environment.urdf` and copies the shelving divider's
+loader to the room root. It also refreshes the repository notice and
+licence in `_repository/`.
 
 `room_fixtures.py` generates the architectural meshes and collision shapes.
 The [displays](displays.md) and [window pairs](windows.md) have separate
@@ -167,7 +167,7 @@ Run from the repository root. Both sofa builds and previews have been
 verified on Blender 3.6.23 with Filmic. The preview script selects AgX
 on Blender 4 and later. The build replaces the GLB,
 `model.urdf`, `semantics.json` and `load_in_blender.py` for each
-selected model under `objects/sofa_room/`. It uses procedural materials
+selected model under `environments/aicor_sofa_room/objects/sofa_room/`. It uses procedural materials
 and requires no reference photos. Omit either name to rebuild one sofa.
 
 The render command loads each saved model through its inspection script,
@@ -187,8 +187,8 @@ in the model folder. Keep all three with the model when copying it.
 
 Use one thread for the GLB export when comparing bytes on the same Blender
 installation. Multithreaded vertex normal calculations can round differently.
-Rendering can still use all cores. Run the room assembly after changing a
-master to include its GLB, documentation and previews.
+Rendering can still use all cores. Run the room assembly after changing
+storage joints, placements or the divider loader.
 
 ### Sofa finishes
 
@@ -204,4 +204,4 @@ Change the fit and creases in `panels.py` and keep placement surfaces in
 
 The [floor lamp](floor_lamp.md) uses the same loader for its boxes and
 cylinders. After editing the loader, refresh the standalone copy with
-`cp scripts/sofa_room/load_in_blender.py objects/sofa_room/floor_lamp/`.
+`cp scripts/sofa_room/load_in_blender.py environments/aicor_sofa_room/objects/sofa_room/floor_lamp/`.

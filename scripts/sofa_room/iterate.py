@@ -8,13 +8,10 @@ import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from package_room import package
+from room_paths import OBJECTS, ROOM, ROOT
 from studio import SHOTS
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-ROOM = ROOT / 'environments/aicor_sofa_room'
-OBJECTS = ROOT / 'objects/sofa_room'
 CACHE = ROOT / '.sofa-room-review' / 'iteration'
 BLENDER = os.environ.get('BLENDER') or 'blender'
 SOFAS = ('large_sofa', 'small_sofa')
@@ -98,9 +95,7 @@ def main():
             refresh(kind + '_previews', inputs, outputs, lambda: blender('render', kind, export=False),
                     shots=SHOTS[kind])
 
-    for kind in (*RECIPES, 'chair'):
-        package(kind)
-    sources = 'build_room package_room model room_fixtures displays windows room_shell oak cabinet surface_maps'
+    sources = 'build_room model room_fixtures displays windows room_shell oak cabinet surface_maps'
     inputs = [HERE / (name + '.py') for name in sources.split()]
     inputs += [OBJECTS / kind / 'model.urdf' for kind in (*RECIPES, 'chair')]
     inputs += [OBJECTS / 'shelving_divider/load_in_blender.py', ROOT / 'NOTICE.md', ROOT / 'LICENSE.txt']

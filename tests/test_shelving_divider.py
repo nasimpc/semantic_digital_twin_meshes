@@ -4,10 +4,10 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from sofa_assets import BLENDER, check_embedded_maps, inspect_copy, load_glb
+from sofa_assets import BLENDER, OBJECTS, ROOM, check_embedded_maps, inspect_copy, load_glb
 
 
-DIVIDER = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'shelving_divider'
+DIVIDER = OBJECTS / 'shelving_divider'
 
 
 def finishes(link):
@@ -57,10 +57,8 @@ def passages():
 
 
 class DividerTests(unittest.TestCase):
-    def test_openings_through_matching_colliders_in_master_and_room(self):
-        room = DIVIDER.parents[2] / 'environments' / 'aicor_sofa_room'
-        bundled = room / 'objects' / 'sofa_room' / 'shelving_divider'
-        for path in (DIVIDER / 'model.urdf', bundled / 'model.urdf', room / 'environment.urdf'):
+    def test_openings_through_matching_colliders_in_divider_and_room(self):
+        for path in (DIVIDER / 'model.urdf', ROOM / 'environment.urdf'):
             fixed = ET.parse(path).find("link[@name='shelving_divider']")
             boxes = []
             for shape in fixed.iter('collision'):
@@ -73,14 +71,13 @@ class DividerTests(unittest.TestCase):
                                   for (lo, hi), a, b in zip(box, p, end)) for box in boxes)
                 self.assertEqual(clear, not blocked, (path, p))
 
-    def test_all_meshes_match_the_portable_room(self):
-        room = DIVIDER.parents[2] / 'environments' / 'aicor_sofa_room'
-        robot = ET.parse(room / 'environment.urdf')
+    def test_room_links_use_the_divider_meshes(self):
+        robot = ET.parse(ROOM / 'environment.urdf')
         for link in ET.parse(DIVIDER / 'model.urdf').iter('link'):
             mesh = link.find('visual/geometry/mesh').get('filename')
             frame = robot.find(f"link[@name='{link.get('name')}']")
-            copy = room / frame.find('visual/geometry/mesh').get('filename')
-            self.assertTrue((DIVIDER / mesh).read_bytes() == copy.read_bytes(), mesh)
+            assembled = ROOM / frame.find('visual/geometry/mesh').get('filename')
+            self.assertEqual(DIVIDER / mesh, assembled)
 
     def test_every_leaf_has_an_embedded_surface_finish(self):
         robot = ET.parse(DIVIDER / 'model.urdf')

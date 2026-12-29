@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oak
+from room_paths import OBJECTS
 
 
 def coating(name, rgb, roughness, metallic=0.):
@@ -141,7 +142,7 @@ def panel(name, center, size, index):
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    folder = Path(__file__).resolve().parents[2] / 'objects' / 'sofa_room' / 'wooden_stool'
+    folder = OBJECTS / 'wooden_stool'
     link = ET.parse(folder / 'model.urdf').find('link')
     for index, collision in enumerate(link.findall('collision')):
         name = collision.attrib['name']

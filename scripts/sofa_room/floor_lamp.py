@@ -8,7 +8,8 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from model import OBJECTS, clear
+from model import clear
+from room_paths import OBJECTS
 import surface_maps
 
 

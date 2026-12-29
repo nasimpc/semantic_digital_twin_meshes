@@ -7,6 +7,8 @@ import tempfile
 from pathlib import Path
 
 
+ROOM = Path(__file__).resolve().parents[1] / 'environments' / 'aicor_sofa_room'
+OBJECTS = ROOM / 'objects' / 'sofa_room'
 BLENDER = os.getenv('BLENDER') or shutil.which('blender')
 
 

@@ -7,15 +7,14 @@ from math import cos, pi, sin
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from package_room import package
 import displays
 import room_fixtures as fixtures
 import room_shell
 import windows
-from model import OBJECTS, ROOT, dump, numbers
+from model import dump, numbers
+from room_paths import OBJECTS, ROOM, ROOT
 
 
-ROOM = ROOT / 'environments' / 'aicor_sofa_room'
 WINDOWS = (1.25, 3.9, 6.6)
 # Floor centres and yaw. Local furniture fronts face -Y.
 FREE = {
@@ -29,7 +28,7 @@ FREE = {
 
 def furniture():
     for kind, poses in FREE.items():
-        folder = package(kind)
+        folder = (OBJECTS / kind).relative_to(ROOM)
         urdf = folder / 'model.urdf'
         mesh = ET.parse(ROOM / urdf).find('link/visual/geometry/mesh').get('filename')
         for i, (x, y, yaw) in enumerate(poses, 1):
@@ -68,8 +67,8 @@ def build():
 
     storage = []
     for kind, x, y in (('shelving_divider', 5.57, 3.30), ('tv_console', 7.75, 2.81)):
-        folder = package(kind)
-        source = ET.parse(ROOT / folder / 'model.urdf').getroot()
+        folder = (OBJECTS / kind).relative_to(ROOM)
+        source = ET.parse(ROOM / folder / 'model.urdf').getroot()
         for mesh in source.iter('mesh'):
             mesh.set('filename', (folder / mesh.get('filename')).as_posix())
         anchor(robot, kind, (x, y, 0), -pi/2)

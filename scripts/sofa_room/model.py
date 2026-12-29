@@ -11,9 +11,8 @@ from mathutils import Vector
 
 import leather
 from panels import panel
+from room_paths import OBJECTS
 
-ROOT = Path(__file__).resolve().parents[2]
-OBJECTS = ROOT / 'objects' / 'sofa_room'
 LOADER = Path(__file__).with_name('load_in_blender.py')
 
 # sRGB, roughness, metallic and effective bulk density in kg/m³ (including voids).

@@ -1,7 +1,7 @@
 # TV console
 
 Rebuild from the repository root with Blender 3.6.23. The first command
-needs the [console URDF](../../objects/sofa_room/tv_console/model.urdf),
+needs the [console URDF](../../environments/aicor_sofa_room/objects/sofa_room/tv_console/model.urdf),
 `tv_console.py`, `cabinet.py` and `oak.py`. Each of two clean exports
 without photos, previous GLBs or caches produced six byte-identical GLBs.
 

@@ -1,7 +1,7 @@
 # Shelving divider
 
 Use Blender 3.6.23 from the repository root. The first command reads
-the [standalone URDF](../../objects/sofa_room/shelving_divider/model.urdf)
+the [standalone URDF](../../environments/aicor_sofa_room/objects/sofa_room/shelving_divider/model.urdf)
 and writes one GLB per link. The bench, posts and fixed hinge parts
 belong to the anchored link. No old GLB, cache or reference photograph
 is needed. A one-thread clean build reproduced all 12 GLBs byte for byte.
@@ -23,7 +23,7 @@ python3 -m unittest discover -s tests -p test_shelving_divider.py
 
 ## Side openings and moving parts
 
-The [window and aisle end views](../../objects/sofa_room/shelving_divider/README.md#open-sides)
+The [window and aisle end views](../../environments/aicor_sofa_room/objects/sofa_room/shelving_divider/README.md#open-sides)
 show which panels were removed. The window-end photograph shows the
 wall beyond the first and third bays up from the floor. At the opposite
 end the second and fourth bays are open. The TV can be seen between

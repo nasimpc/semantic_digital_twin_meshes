@@ -3,12 +3,11 @@ import math
 import struct
 import unittest
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
-from sofa_assets import BLENDER, check_embedded_maps, inspect_copy, load_glb
+from sofa_assets import BLENDER, OBJECTS, check_embedded_maps, inspect_copy, load_glb
 
 
-STOOL = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'wooden_stool'
+STOOL = OBJECTS / 'wooden_stool'
 
 
 class StoolFinishTests(unittest.TestCase):

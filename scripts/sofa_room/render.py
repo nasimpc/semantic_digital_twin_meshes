@@ -9,7 +9,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
-from model import OBJECTS, clear
+from model import clear
+from room_paths import OBJECTS
 from studio import SHOTS
 
 

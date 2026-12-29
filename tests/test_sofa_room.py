@@ -4,10 +4,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from sofa_assets import check_embedded_maps, load_glb
-
-
-OBJECTS = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room'
+from sofa_assets import OBJECTS, check_embedded_maps, load_glb
 
 
 def vector(element, key):

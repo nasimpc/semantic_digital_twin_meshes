@@ -1,12 +1,11 @@
 """Appearance delivered through the floor lamp's portable URDF."""
 import unittest
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
-from sofa_assets import check_embedded_maps, load_glb
+from sofa_assets import OBJECTS, check_embedded_maps, load_glb
 
 
-LAMP = Path(__file__).resolve().parents[1] / 'objects' / 'sofa_room' / 'floor_lamp'
+LAMP = OBJECTS / 'floor_lamp'
 
 
 class FloorLampAppearanceTests(unittest.TestCase):

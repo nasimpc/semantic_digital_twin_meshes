@@ -21,10 +21,10 @@ def digest(path):
 
 @unittest.skipUnless(BLENDER, 'set BLENDER to rebuild the room')
 class IterationTests(unittest.TestCase):
-    def test_shared_leather_edit_reaches_both_masters_and_only_their_copies(self):
+    def test_shared_leather_edit_changes_only_the_two_sofa_meshes(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for path in ('scripts/sofa_room', 'objects/sofa_room', 'environments/aicor_sofa_room'):
+            for path in ('scripts/sofa_room', 'environments/aicor_sofa_room'):
                 shutil.copytree(ROOT / path, root / path)
             for path in ('NOTICE.md', 'LICENSE.txt'):
                 shutil.copyfile(ROOT / path, root / path)
@@ -49,11 +49,9 @@ class IterationTests(unittest.TestCase):
                 after = build(shared_maps=True)
                 expected = set()
                 for kind in ('large_sofa', 'small_sofa'):
-                    master = Path(f'objects/sofa_room/{kind}/assets/{kind}.glb')
-                    bundled = 'environments/aicor_sofa_room' / master
-                    self.assertNotEqual(before[master][0], after[master][0])
-                    self.assertEqual(after[master][0], after[bundled][0])
-                    expected.update([master, bundled])
+                    mesh = Path(f'environments/aicor_sofa_room/objects/sofa_room/{kind}/assets/{kind}.glb')
+                    self.assertNotEqual(before[mesh][0], after[mesh][0])
+                    expected.add(mesh)
                 self.assertEqual({p for p in before if before[p] != after[p]}, expected)
                 before = after
 
@@ -159,34 +157,3 @@ class ComparisonTests(unittest.TestCase):
                 self.assertEqual(decoded.getpixel((0, 0)), (0, 0, 0))
             with Image.open(reference(latest)) as decoded:
                 self.assertEqual(decoded.size, (180, 90))
-
-
-class PackagingTests(unittest.TestCase):
-    def test_retire_only_previous_unmodified_package_outputs(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            scripts = root / 'scripts/sofa_room'
-            shutil.copytree(ROOT / 'scripts/sofa_room', scripts)
-            folder = Path('objects/sofa_room/floor_lamp')
-            source = root / folder
-            bundle = root / 'environments/aicor_sofa_room' / folder
-            shutil.copytree(ROOT / folder, source)
-
-            def package():
-                subprocess.run([sys.executable, '-c', "from package_room import package; package('floor_lamp')"],
-                               cwd=scripts, check=True)
-
-            old = ('renders/old.png', 'assets/old.glb', 'load_old_in_blender.py', 'renders/edited.png')
-            for path in old:
-                (source / path).write_bytes(b'old')
-            package()
-            (bundle / 'renders/edited.png').write_bytes(b'local edits')
-            (bundle / 'renders/personal.png').write_bytes(b'personal')
-            for path in old:
-                (source / path).rename(source / path.replace('old', 'new').replace('edited', 'other'))
-            package()
-            for path in old[:3]:
-                self.assertFalse((bundle / path).exists())
-                self.assertEqual((bundle / path.replace('old', 'new')).read_bytes(), b'old')
-            self.assertEqual((bundle / 'renders/edited.png').read_bytes(), b'local edits')
-            self.assertEqual((bundle / 'renders/personal.png').read_bytes(), b'personal')
