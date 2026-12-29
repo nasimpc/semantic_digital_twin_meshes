@@ -9,15 +9,8 @@ Three pairs of tall windows line the opposite wall.
 
 Both storage units are articulated. The shelving divider has 11 movable
 joints, and the TV console has three sliding drawers and two hinged flaps.
+Furthermore, The scene defines separate rigid bodies like sofas, stools, lamps ..., each with its own spawn pose and single-link URDF.
 
-The scene defines **12 separate rigid bodies**, each with its own spawn pose
-and single-link URDF.
-
-- 1 large sofa
-- 3 small sofas
-- 4 wooden stools
-- 2 floor lamps
-- 2 chairs
 
 ![Blue bench opposite the TV console and the freestanding television](renders/bench.png)
 
