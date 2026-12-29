@@ -38,8 +38,6 @@ objects/                         independently loadable models
     avocado/                     skin, flesh and pit as painted glTF parts
 environments/                    assembled scenes and their configuration
   aicor_medical_lab/             room, equipment, placements and sample vessels
-  aicor_sofa_room/               lounge with 12 movable objects and 16 storage joints
-    objects/sofa_room/           seven furniture models used by this environment
 ```
 
 - **[Objects](objects/README.md):** copy a complete model folder to use an object
