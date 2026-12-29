@@ -46,6 +46,8 @@ def apply_pose(context, targets, fraction):
         frame['Open'] = initial if fraction is None else fraction
         frame.update_tag()
     context.view_layer.update()
+    if context.area and context.area.type == 'VIEW_3D':
+        context.area.tag_redraw()
 
 
 def get_opening(manager):
