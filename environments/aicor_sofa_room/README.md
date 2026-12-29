@@ -13,6 +13,3 @@ Furthermore, The scene defines separate rigid bodies like sofas, stools, lamps .
 
 
 ![Blue bench opposite the TV console and the freestanding television](renders/bench.png)
-
-[Robot at 29 cm](renders/robot.png) · [Both chairs](renders/chairs.png)
-

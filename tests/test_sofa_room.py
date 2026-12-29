@@ -92,12 +92,6 @@ class SofaChecks:
                 if height[1] > z + 1e-7:
                     self.assertTrue(x[1] <= x0 or x[0] >= x1 or y[1] <= y0 or y[0] >= y1)
 
-    def test_notice_stays_with_the_model(self):
-        rights = json.loads((self.folder / 'rights.json').read_text())
-        notice = (self.folder / rights['noticeFile']).resolve()
-        self.assertTrue(notice.is_relative_to(self.folder))
-        self.assertTrue(notice.read_text().strip())
-
     def test_movable_object_has_mass_in_its_link_frame(self):
         info = json.loads((self.folder / 'semantics.json').read_text())
         self.assertTrue(info['movable'])

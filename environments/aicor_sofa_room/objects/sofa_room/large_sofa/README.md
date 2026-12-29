@@ -38,21 +38,3 @@ for voids in the upholstery and frame. They are 85 kg/m³ for upholstered
 sections, 3,200 kg/m³ for metal supports and 1,000 kg/m³ for glide pads.
 The shaped upholstery, stitching and edge treatments leave the collision
 boxes and mass properties unchanged.
-
-## Place an object on a seat
-
-[semantics.json](semantics.json) identifies three clear placement areas,
-`seat_1` through `seat_3` from left to right when facing the sofa. Each
-`bounds` array is ordered `[x_min, x_max, y_min, y_max]`. Keep the object's
-footprint inside one patch and place its underside at `height`. The collision
-surface is flat. The visible leather varies by a few millimetres. Transform
-the patch and normal with the `large_sofa` link whenever the sofa moves.
-
-## Inspect in Blender
-
-In an empty scene, open [load_in_blender.py](load_in_blender.py) in the Text
-Editor and select **Run Script**. Choose **Material Preview** for the black
-leather and chrome finishes. Show **URDF Collisions** in the Outliner to
-compare wireframes with **Visual Meshes**.
-
-Keep the [provenance notice](NOTICE.md) with the model.

@@ -22,18 +22,6 @@ the exposed span.
 
 ![Two recessed strips on the underside of the uplight](renders/underside.png)
 
-## Load and inspect
-
-Copy the whole folder and load [model.urdf](model.urdf). The [GLB](assets/floor_lamp.glb)
-uses metres with Z up. The origin is at floor level in the centre of the foot,
-and the switch faces −Y. Give each instance its own prefix and pose.
-[Semantics](semantics.json) describe a single movable rigid body. The switch
-and lights are visual details. There are no joints or travel limits.
-
-Run [load_in_blender.py](load_in_blender.py) in an empty Blender scene.
-Enable **URDF Collisions** in the Outliner to inspect the wireframes.
-Cylinders represent the foot, pad and rods. Boxes approximate the oval
-column and curved head. Small details such as the switch have no collision.
 
 ## Light and materials
 
@@ -56,5 +44,3 @@ The estimated **14 kg** mass comprises 8.5 kg for the foot and pad, 2.4 kg
 for the column, 0.25 kg per rod and 2.6 kg for the uplight. The inertia
 combines these uniformly weighted collision shapes about their shared
 centre of mass, 527 mm above the floor, using the parallel axis theorem.
-
-Keep the [provenance notice](NOTICE.md) with the model.

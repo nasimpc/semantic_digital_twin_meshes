@@ -15,7 +15,7 @@ bevelled chrome blades catch the light as you move.
 | --- | --- |
 | ![One inset seat between box arms](renders/rest.png) | ![Tall rear supports and gap below the back](renders/rear.png) |
 
-Copy the whole folder, including the [notice](NOTICE.md). Load
+Copy the whole folder. Load
 [model.urdf](model.urdf) as one movable rigid body with no joints.
 The [GLB](assets/small_sofa.glb) uses the same frame as the URDF, in metres
 with Z up. The origin is at the floor centre and the front faces −Y.
@@ -34,10 +34,3 @@ Keep a placed object's footprint inside the `seat_1` bounds in
 Place its underside at the estimated seat height of 0.421 m. The collision
 surface is flat and the visible leather varies by a few millimetres. Move
 the patch and its normal with the `small_sofa` link.
-
-## Inspect in Blender
-
-In an empty scene, open [load_in_blender.py](load_in_blender.py) in the Text
-Editor and select **Run Script**. Choose **Material Preview** for the black
-leather and chrome finishes. Show **URDF Collisions** in the Outliner to
-compare wireframes with **Visual Meshes**.

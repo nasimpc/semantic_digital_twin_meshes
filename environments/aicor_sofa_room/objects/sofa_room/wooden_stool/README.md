@@ -19,4 +19,3 @@ Mass and inertia use estimated bulk densities and the parallel axis theorem.
 
 Run [load_in_blender.py](load_in_blender.py) in an empty Blender scene.
 Toggle **URDF Collisions** in the Outliner to inspect the wireframes.
-Keep the [notice](NOTICE.md) with the model.

@@ -28,17 +28,3 @@ collisions. Four cylinders represent the glides. The open space inside the frame
 remains accessible. Small mounting tabs and fasteners are visual details only.
 The inertia estimate assumes oak at 700 kg/m³, steel tubing at 7,850 kg/m³
 with 1 mm walls, a 20 g strip and four 2.5 g glides.
-
-## Inspect in Blender
-
-Start with an empty Blender scene. In the Text Editor, open
-[load_chair_in_blender.py](load_chair_in_blender.py) from this folder and select
-**Run Script**. The loader places the chair at the world origin. Use
-**Material Preview** in the 3D Viewport to see the imported materials.
-
-The Outliner shows **Visual Meshes** and a hidden **URDF Collisions** collection.
-To inspect collision faces, hide **Visual Meshes** and show **URDF Collisions**.
-To check alignment, show **Visual Meshes** and **URDF Collisions**, then hide
-**Solid Colliders** and show **Wireframe Colliders**.
-
-Keep the [provenance notice](NOTICE.md) with the model.

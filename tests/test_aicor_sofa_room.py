@@ -10,8 +10,6 @@ from urllib.parse import unquote, urlsplit
 
 from sofa_assets import BLENDER, OBJECTS, ROOM, inspect_copy
 
-ROOT = Path(__file__).resolve().parents[1]
-
 
 def vector(element, key):
     return tuple(map(float, element.attrib[key].split()))
@@ -144,34 +142,16 @@ class SofaRoomTests(unittest.TestCase):
                 self.assertTrue(target.is_relative_to(ROOM) and target.is_file(),
                                 f'{document.relative_to(ROOM)} links to {link}')
 
-    def test_chair_notice_links_to_the_repository_licence_scope(self):
-        chair = OBJECTS / 'chair'
-        link, = re.findall(r'\[repository notice\]\(([^)]+)\)', (chair / 'NOTICE.md').read_text())
-        repository = (chair / link).resolve()
-        self.assertEqual(repository.read_bytes(), (ROOT / 'NOTICE.md').read_bytes())
-        self.assertEqual(repository.with_name('LICENSE.txt').read_bytes(),
-                         (ROOT / 'LICENSE.txt').read_bytes())
-
-    def test_portable_bundle_carries_link_semantics_and_provenance(self):
+    def test_portable_bundle_carries_link_semantics(self):
         def local(path):
             path = path.resolve()
             self.assertTrue(path.is_relative_to(ROOM) and path.is_file(), path)
             return path.read_bytes()
 
-        def notice(directory):
-            rights = json.loads(local(directory / 'rights.json'))
-            text = local(directory / rights['noticeFile']).decode().strip()
-            self.assertTrue(text)
-            return text
-
-        provenance = notice(ROOM)
-        for credit in ('NOASSERTION', 'semantics.json', 'Yannick Schröder', 'BSD-3-Clause'):
-            self.assertIn(credit, provenance)
         for obj in self.scene['objects'] + self.scene['storage']:
             semantics = ROOM / obj['semantics']
             self.assertEqual(semantics, OBJECTS / obj.get('type', obj.get('body')) / 'semantics.json')
             self.assertTrue(json.loads(local(semantics)))
-            notice(semantics.parent)
         for mesh in self.robot.iter('mesh'):
             path = Path(mesh.get('filename'))
             data = local(ROOM / path)

@@ -14,7 +14,6 @@ Run [load_in_blender.py](load_in_blender.py) in an empty Blender scene.
 Hide **Visual Meshes** and show **URDF Collisions → Solid Colliders** in the
 Outliner to inspect collision faces. Switch to **Wireframe Colliders** to
 compare them with the visual meshes.
-Keep the [notice](NOTICE.md) with the model.
 
 ## Motion
 

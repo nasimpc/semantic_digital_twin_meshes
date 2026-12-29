@@ -3,7 +3,7 @@
 For Blender inspection or simulation, use the [portable room](../../environments/aicor_sofa_room/README.md)
 directly. The commands below regenerate its assets in place using Blender
 3.6.23. Run them from the repository root with the complete room bundle.
-Keep the existing chair, furniture URDFs, notices and documentation.
+Keep the existing chair, furniture URDFs and documentation.
 
 ## Furniture
 
@@ -35,7 +35,7 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/render.py
 
 Assembly generates the shell, windows and displays, sets the initial poses,
 incorporates the two storage URDFs and copies the divider loader to the
-room root. It also refreshes the repository notice and licence.
+room root. It also refreshes the repository licence.
 
 ```sh
 blender -b -t 1 --factory-startup --python-exit-code 1 -P scripts/sofa_room/build_room.py

@@ -49,8 +49,7 @@ def build():
     (ROOM / 'assets').mkdir(parents=True, exist_ok=True)
     (ROOM / 'assets' / 'door.glb').unlink(missing_ok=True)
     (ROOM / '_repository').mkdir(exist_ok=True)
-    for filename in ('NOTICE.md', 'LICENSE.txt'):
-        shutil.copyfile(ROOT / filename, ROOM / '_repository' / filename)
+    shutil.copyfile(ROOT / 'LICENSE.txt', ROOM / '_repository' / 'LICENSE.txt')
     robot = ET.Element('robot', name=ROOM.name)
     shell = ET.SubElement(robot, 'link', name='room')
     fixtures.export(ROOM, shell, 'room', room_shell.shell, WINDOWS)
