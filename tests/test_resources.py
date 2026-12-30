@@ -13,7 +13,7 @@ class ResourceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         for relative in LEGACY_PATHS.values():
             (self.root / relative).mkdir(parents=True, exist_ok=True)
         self.device = self.root / 'objects/laboratory/centrifuge'
