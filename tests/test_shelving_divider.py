@@ -102,11 +102,11 @@ class DividerTests(unittest.TestCase):
 
 def inspect_divider():
     import bpy
-    import runpy
+    from sofa_assets import load_model
     from mathutils import Vector
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    runpy.run_path('load_in_blender.py', run_name='__main__')
+    load_model(Path.cwd())
     scene = bpy.context.scene
     bpy.ops.aicor_sofa_room.set_pose_preset(preset='OPEN')
     graph = bpy.context.evaluated_depsgraph_get()

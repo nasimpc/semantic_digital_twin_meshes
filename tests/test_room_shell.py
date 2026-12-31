@@ -47,10 +47,10 @@ class RoomShellTests(unittest.TestCase):
 
 def inspect_shell():
     import bpy
-    import runpy
+    from sofa_assets import load_model
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    runpy.run_path('load_in_blender.py', run_name='__main__')
+    load_model(Path.cwd())
     scene = bpy.context.scene
     graph = bpy.context.evaluated_depsgraph_get()
 

@@ -1,8 +1,6 @@
 """Generate Z-up visual meshes and URDF primitives from the same link-local geometry."""
 import json
-import shutil
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
 import bmesh
 import bpy
@@ -12,8 +10,6 @@ from mathutils import Vector
 import leather
 from panels import panel
 from room_paths import OBJECTS
-
-LOADER = Path(__file__).with_name('load_in_blender.py')
 
 # sRGB, roughness, metallic and effective bulk density in kg/m³ (including voids).
 FINISH = {
@@ -142,4 +138,3 @@ class Model:
         ET.ElementTree(self.robot).write(self.folder / 'model.urdf',
                                          encoding='utf-8', xml_declaration=True)
         dump(self.folder / 'semantics.json', self.info)
-        shutil.copyfile(LOADER, self.folder / LOADER.name)

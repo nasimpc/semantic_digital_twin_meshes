@@ -9,6 +9,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from load_in_blender import load
 from refresh import ROOT, ROOM, refresh_views
 
 VIEWS = runpy.run_path(str(Path(__file__).with_name('cameras.py')))['PUBLIC']
@@ -52,7 +53,7 @@ def capture(folder, settings):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     with tempfile.TemporaryDirectory() as temp:
         copy = shutil.copytree(ROOM, Path(temp) / 'standalone')
-        runpy.run_path(str(copy / 'load_in_blender.py'), run_name='__main__')
+        load(copy)
         scene = bpy.context.scene
         setup(scene, settings)
         camera = scene.camera
@@ -95,7 +96,7 @@ def main():
                     samples=1 if draft else 4, resolution=[320, 240] if draft else [960, 720],
                     views=VIEWS, persistent=True)
     refresh_views(folder, settings, capture,
-                  sources=[Path(__file__).resolve()])
+                  sources=[Path(__file__).resolve(), Path(__file__).resolve().with_name('load_in_blender.py')])
 
 
 if __name__ == '__main__':

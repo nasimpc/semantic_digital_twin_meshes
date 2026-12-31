@@ -28,7 +28,7 @@ Start with tickets whose prerequisites are verified on the integration branch. A
 
 ### 3. Build and refine each mesh
 
-Use the target project's conventions. The [sofa room build guide](../../scripts/sofa_room/README.md) provides examples for Blender generation, selective previews and verification. Derive each new environment from its own evidence.
+Use the target project's conventions. The repository’s sofa room build guide in `scripts/sofa_room/README.md` provides examples for Blender generation, selective previews and verification. Derive each new environment from its own evidence.
 
 <implementation-rules>
 

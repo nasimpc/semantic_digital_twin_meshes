@@ -1,6 +1,6 @@
 """Exercise the published Blender controls from a standalone copy."""
 import json
-import runpy
+from sofa_assets import load_model
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -193,7 +193,7 @@ def verify_pose_presets(robot, controls, overlays):
 def verify(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     layout = json.loads((folder / 'scene.json').read_text())
-    runpy.run_path(str(folder / 'load_in_blender.py'), run_name='__main__')
+    load_model(folder)
     view_layer = bpy.context.view_layer
     collision_layer = view_layer.layer_collection.children['URDF Collisions']
     solid_layer = collision_layer.children['Solid Colliders']

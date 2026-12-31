@@ -1,6 +1,5 @@
-"""Render the on-disk URDF bundles in Blender, after importing via their inspection loader."""
+"""Render the on-disk URDF bundles in Blender, after importing via the shared loader."""
 import json
-import runpy
 import sys
 from math import pi
 from pathlib import Path
@@ -9,6 +8,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
+from load_in_blender import load
 from model import clear
 from room_paths import OBJECTS
 from studio import SHOTS
@@ -22,7 +22,7 @@ def preview(folder):
     clear()
     info = json.loads((folder / 'semantics.json').read_text())
     w, d, h = info['dimensions']
-    runpy.run_path(str(folder / 'load_in_blender.py'))['load'](folder)
+    load(folder)
     scene = bpy.context.scene
     visuals = bpy.data.collections['Visual Meshes'].objects
     corners = [o.matrix_world @ Vector(v) for o in visuals if o.type == 'MESH' for v in o.bound_box]

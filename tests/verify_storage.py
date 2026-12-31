@@ -1,5 +1,5 @@
 """Sweep the imported visual triangles inside either standalone cabinet."""
-import runpy
+from sofa_assets import load_model
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -46,7 +46,7 @@ def check(parts, obstacles, target, step):
 
 def verify(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    runpy.run_path(str(folder / 'load_in_blender.py'), run_name='__main__')
+    load_model(folder)
     manager = bpy.context.window_manager
     robot = ET.parse(folder / 'model.urdf')
     visuals = set(bpy.data.collections['Visual Meshes'].objects)

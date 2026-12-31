@@ -1,6 +1,7 @@
 """Inspect exported furniture and fixtures without importing authoring code."""
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -33,6 +34,11 @@ def check_embedded_maps(model, material):
         if 'bufferView' not in image or 'uri' in image:
             raise AssertionError(f"External image on {material.get('name')}: {image}")
     return model['textures'][pbr['baseColorTexture']['index']]['source']
+
+
+def load_model(folder):
+    loader = ROOM.parents[1] / 'scripts' / 'sofa_room' / 'load_in_blender.py'
+    runpy.run_path(str(loader))['load'](folder)
 
 
 def inspect_copy(folder, script):

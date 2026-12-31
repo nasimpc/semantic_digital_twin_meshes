@@ -90,7 +90,6 @@ def build():
                                    trajectory='trajectory.json', models=[model], objects=objects,
                                    storage=storage, camera=dict(position=[5.39, .68, 1.48],
                                                                 target=[2.1, 3.24, .86])))
-    shutil.copyfile(OBJECTS / 'shelving_divider' / 'load_in_blender.py', ROOM / 'load_in_blender.py')
 
 
 if __name__ == '__main__':

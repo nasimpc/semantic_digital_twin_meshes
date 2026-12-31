@@ -17,5 +17,5 @@ prefix for each instance. Collision shapes are separate from the visuals.
 Mass and inertia use estimated bulk densities and the parallel axis theorem.
 [semantics.json](semantics.json) gives coordinates relative to the named links.
 
-Run [load_in_blender.py](load_in_blender.py) in an empty Blender scene.
+Run the repository’s room loader at `scripts/sofa_room/load_in_blender.py` in an empty Blender scene.
 Toggle **URDF Collisions** in the Outliner to inspect the wireframes.

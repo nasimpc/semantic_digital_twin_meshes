@@ -17,11 +17,17 @@ for model in wooden_stool floor_lamp shelving_divider tv_console; do
 done
 ```
 
-The sofa build copies `load_in_blender.py` into each sofa folder. If you
-edit that loader, update the lamp copy too.
+The [shared Blender loader](load_in_blender.py) imports the complete room or
+a single furniture folder. To open the room, open the script in Blender's Text
+Editor and run it in an empty scene. To inspect just the chair, use the Blender
+Python Console with the absolute path to the repository.
 
-```sh
-cp scripts/sofa_room/load_in_blender.py environments/aicor_sofa_room/objects/sofa_room/floor_lamp/
+```python
+from pathlib import Path
+import runpy
+root = Path("/absolute/path/to/repository")
+load = runpy.run_path(str(root / "scripts/sofa_room/load_in_blender.py"))["load"]
+load(root / "environments/aicor_sofa_room/objects/sofa_room/chair")
 ```
 
 Run the standalone renderer with the names of the models whose previews
@@ -34,15 +40,14 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/render.py
 ## Room and previews
 
 Assembly generates the shell, windows and displays, sets the initial poses,
-incorporates the two storage URDFs and copies the divider loader to the
-room root. It also refreshes the repository licence.
+incorporates the two storage URDFs and refreshes the repository licence.
 
 ```sh
 blender -b -t 1 --factory-startup --python-exit-code 1 -P scripts/sofa_room/build_room.py
 blender -b --factory-startup --python-exit-code 1 -P scripts/sofa_room/preview.py
 ```
 
-The preview command renders a temporary copy through the published loader.
+The preview command renders a temporary copy through the shared loader.
 It checks each detail against the expected part and prints the distance
 along the camera axis. Update the room README if those distances change.
 Append `-- --draft` to write 320 × 240 trials to `.sofa-room-review/public/`.

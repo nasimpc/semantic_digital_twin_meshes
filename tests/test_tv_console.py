@@ -41,10 +41,10 @@ class TVConsoleTests(unittest.TestCase):
 
 def inspect_console():
     import bpy
-    import runpy
+    from sofa_assets import load_model
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    runpy.run_path('load_in_blender.py', run_name='__main__')
+    load_model(Path.cwd())
     manager = bpy.context.window_manager
     scene = bpy.context.scene
     graph = bpy.context.evaluated_depsgraph_get()
